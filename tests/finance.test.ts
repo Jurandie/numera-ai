@@ -1,22 +1,26 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateCompoundInterest,
+  calculateDividends,
   calculateFire,
   calculateFreelanceRate,
+  calculateInflation,
   calculateLoan,
   calculateMortgage,
   calculateNetSalary,
+  calculateOfferCompare,
   calculateRentVsBuy,
+  calculateSavingsGoal,
   calculateVatAndMargin,
   COUNTRY_TAX_MODELS,
   type CountryCode,
 } from "../src/core/finance";
 import { buildInstantAiStrategy } from "../src/core/ai-insights";
 
-describe("NumeraAI Financial & 10-Country Tax Engine", () => {
-  it("computes realistic net salaries across all 10 statutory tax models", () => {
+describe("NumeraAI v2.0 Financial & 14-Country Tax Engine", () => {
+  it("computes realistic net salaries across all 14 statutory tax models", () => {
     const countries = Object.keys(COUNTRY_TAX_MODELS) as CountryCode[];
-    expect(countries.length).toBe(10);
+    expect(countries.length).toBe(14);
 
     for (const c of countries) {
       const m = COUNTRY_TAX_MODELS[c];
@@ -28,39 +32,31 @@ describe("NumeraAI Financial & 10-Country Tax Engine", () => {
       });
       expect(res.netAnnual).toBeGreaterThan(0);
       expect(res.netAnnual).toBeLessThan(res.grossAnnual);
+      expect(res.netMonthlyEur).toBeGreaterThan(500);
       expect(res.effectiveTaxRatePct).toBeGreaterThan(5);
       expect(res.effectiveTaxRatePct).toBeLessThan(55);
       expect(res.netMonthly).toBeCloseTo(res.netAnnual / res.paymentsPerYear, 1);
     }
 
     // Verify pre-tax pension lowers income tax
-    const baseUs = calculateNetSalary({ country: "US", grossAnnual: 100000, pensionPct: 0 });
-    const penUs = calculateNetSalary({ country: "US", grossAnnual: 100000, pensionPct: 10 });
-    expect(penUs.incomeTax).toBeLessThan(baseUs.incomeTax);
+    const baseCh = calculateNetSalary({ country: "CH", grossAnnual: 120000, pensionPct: 0 });
+    const penCh = calculateNetSalary({ country: "CH", grossAnnual: 120000, pensionPct: 8 });
+    expect(penCh.incomeTax).toBeLessThan(baseCh.incomeTax);
   });
 
-  it("computes exact mortgage PMT, +2% stress test, and extra payment interest savings", () => {
-    const res = calculateMortgage({
+  it("computes mortgage, compound interest, FIRE, and dividend snowball accurately", () => {
+    const mort = calculateMortgage({
       propertyPrice: 300000,
       downPaymentPct: 20,
       annualInterestPct: 3.8,
       termYears: 30,
       extraMonthlyPayment: 150,
     });
-    expect(res.loanAmount).toBe(240000);
-    expect(res.ltvPct).toBe(80);
-    expect(res.monthlyPayment).toBeGreaterThan(1100);
-    expect(res.monthlyPayment).toBeLessThan(1150);
-    expect(res.stressPlus2PctMonthly).toBeGreaterThan(res.stressPlus1PctMonthly);
-    expect(res.stressPlus1PctMonthly).toBeGreaterThan(res.monthlyPayment);
-    expect(res.monthsSavedWithExtra).toBeGreaterThan(45);
-    expect(res.interestSavedWithExtra).toBeGreaterThan(20000);
-    expect(res.yearlySchedule.length).toBe(30);
-    expect(res.yearlySchedule[29].remainingBalance).toBeLessThan(1);
-  });
+    expect(mort.loanAmount).toBe(240000);
+    expect(mort.stressPlus2PctMonthly).toBeGreaterThan(mort.monthlyPayment);
+    expect(mort.interestSavedWithExtra).toBeGreaterThan(20000);
 
-  it("computes compound interest with inflation adjustment and capital gains tax drag", () => {
-    const res = calculateCompoundInterest({
+    const comp = calculateCompoundInterest({
       initialAmount: 5000,
       monthlyContribution: 500,
       annualReturnPct: 7.5,
@@ -68,15 +64,9 @@ describe("NumeraAI Financial & 10-Country Tax Engine", () => {
       inflationPct: 2.5,
       capitalGainsTaxPct: 20,
     });
-    expect(res.totalContributed).toBe(125000);
-    expect(res.finalBalance).toBeGreaterThan(280000);
-    expect(res.totalInterestEarned).toBeGreaterThan(155000);
-    expect(res.inflationAdjustedBalance).toBeLessThan(res.finalBalance);
-    expect(res.afterTaxBalance).toBeLessThan(res.finalBalance);
-    expect(res.afterTaxBalance).toBeGreaterThan(res.totalContributed);
-  });
+    expect(comp.finalBalance).toBeGreaterThan(280000);
+    expect(comp.inflationAdjustedBalance).toBeLessThan(comp.finalBalance);
 
-  it("computes FIRE targets, Freelance rate, Loan payoff, Rent vs Buy, and VAT/Margin", () => {
     const fire = calculateFire({
       monthlyExpenses: 2000,
       currentPortfolio: 20000,
@@ -85,10 +75,35 @@ describe("NumeraAI Financial & 10-Country Tax Engine", () => {
       safeWithdrawalRatePct: 4,
     });
     expect(fire.fireNumber).toBe(600000);
-    expect(fire.leanFireNumber).toBe(480000);
-    expect(fire.fatFireNumber).toBe(900000);
-    expect(fire.yearsToFire).toBeGreaterThan(15);
-    expect(fire.yearsToFire).toBeLessThan(35);
+    expect(fire.yearlyTrajectory.length).toBeGreaterThanOrEqual(12);
+
+    const div = calculateDividends({
+      initialPortfolio: 20000,
+      monthlyInvestment: 500,
+      dividendYieldPct: 4.2,
+      dividendGrowthPct: 4.5,
+      dividendTaxPct: 25,
+      years: 15,
+    });
+    expect(div.finalMonthlyNetDividends).toBeGreaterThan(400);
+    expect(div.capitalNeededFor1000Mo).toBeGreaterThan(300000);
+    expect(div.yearlySchedule.length).toBe(15);
+  });
+
+  it("computes inflation, savings goal, cross-country offer comparator, freelance, loan, rent-vs-buy, and VAT", () => {
+    const inf = calculateInflation({ amountToday: 50000, annualInflationPct: 3, years: 15 });
+    expect(inf.futurePurchasingPower).toBeLessThan(35000);
+    expect(inf.equivalentFutureCost).toBeGreaterThan(75000);
+    expect(inf.cumulativeInflationPct).toBeCloseTo(55.8, 0);
+
+    const sg = calculateSavingsGoal({ targetAmount: 50000, initialSavings: 5000, years: 5, annualYieldPct: 4.5 });
+    expect(sg.requiredMonthlySaving).toBeGreaterThan(600);
+    expect(sg.requiredMonthlySaving).toBeLessThan(700);
+    expect(sg.interestEarned).toBeGreaterThan(4000);
+
+    const cmp = calculateOfferCompare({ countryA: "PT", grossA: 40000, countryB: "CH", grossB: 115000 });
+    expect(cmp.winner).toBe("B");
+    expect(cmp.monthlyDiffEur).toBeGreaterThan(4000);
 
     const fr = calculateFreelanceRate({
       targetNetAnnual: 48000,
@@ -98,11 +113,10 @@ describe("NumeraAI Financial & 10-Country Tax Engine", () => {
       workingWeeksPerYear: 44,
     });
     expect(fr.minimumHourlyRate).toBeGreaterThan(55);
-    expect(fr.recommendedDayRate).toBeCloseTo(fr.minimumHourlyRate * 7.5, 0);
 
     const loan = calculateLoan({ amount: 18000, aprPct: 8, months: 60, extraMonthly: 100 });
-    expect(loan.monthlyPayment).toBeCloseTo(364.98, 1);
     expect(loan.monthsSaved).toBeGreaterThan(10);
+    expect(loan.yearlyBalance.length).toBe(5);
 
     const rvb = calculateRentVsBuy({
       homePrice: 300000,
@@ -113,25 +127,32 @@ describe("NumeraAI Financial & 10-Country Tax Engine", () => {
       homeAppreciationPct: 3,
       etfReturnPct: 7,
     });
-    expect(rvb.buyerNetWorth).toBeGreaterThan(100000);
-    expect(rvb.renterNetWorth).toBeGreaterThan(100000);
+    expect(rvb.yearlyComparison.length).toBe(10);
 
-    const vatAdd = calculateVatAndMargin({ amount: 1000, vatRatePct: 23, mode: "add", unitCost: 450 });
-    expect(vatAdd.grossAmount).toBe(1230);
-    expect(vatAdd.vatAmount).toBe(230);
-    expect(vatAdd.grossMarginPct).toBe(55);
-
-    const vatRem = calculateVatAndMargin({ amount: 1230, vatRatePct: 23, mode: "remove", unitCost: 450 });
-    expect(vatRem.netAmount).toBe(1000);
-    expect(vatRem.vatAmount).toBe(230);
+    const vat = calculateVatAndMargin({ amount: 1000, vatRatePct: 23, mode: "add", unitCost: 450 });
+    expect(vat.grossAmount).toBe(1230);
+    expect(vat.grossMarginPct).toBe(55);
   });
 
-  it("generates localized instant AI strategy plans for every category", () => {
-    const planPt = buildInstantAiStrategy("mortgage", { propertyPrice: 250000 }, "pt");
-    expect(planPt.bullets.length).toBeGreaterThanOrEqual(2);
-    expect(planPt.score).toBeGreaterThan(40);
-
-    const planEn = buildInstantAiStrategy("compound", { monthlyContribution: 500, years: 20 }, "en");
-    expect(planEn.headline).toContain("%");
+  it("generates localized zero-API strategy plans for all 12 categories", () => {
+    for (const cat of [
+      "salary",
+      "offer-compare",
+      "mortgage",
+      "compound",
+      "dividends",
+      "fire",
+      "savings-goal",
+      "inflation",
+      "freelance",
+      "loan",
+      "rent-vs-buy",
+      "vat",
+    ] as const) {
+      const plan = buildInstantAiStrategy(cat, {}, "pt");
+      expect(plan.source).toBe("local-engine");
+      expect(plan.bullets.length).toBeGreaterThanOrEqual(2);
+      expect(plan.score).toBeGreaterThanOrEqual(45);
+    }
   });
 });

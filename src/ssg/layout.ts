@@ -143,6 +143,7 @@ export function renderLayout(p: PageShellParams): string {
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0b1f3a" />
     <link rel="manifest" href="${base}/manifest.webmanifest" />
+    <link rel="alternate" type="application/rss+xml" title="NumeraAI Financial Research Feed" href="${p.cfg.siteUrl}/feed.xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -161,6 +162,7 @@ export function renderLayout(p: PageShellParams): string {
           <a href="${homeUrl}#calculators">${escapeHtml(t.nav_calculators)}</a>
           <a href="${guidesUrl}">${escapeHtml(t.nav_guides)}</a>
           <a href="${methodUrl}">${escapeHtml(t.nav_methodology)}</a>
+          <a href="${p.locale === "pt" ? `${base}/pt/mapa-do-site/` : p.locale === "es" ? `${base}/es/mapa-del-sitio/` : `${base}/sitemap/`}">${escapeHtml(t.nav_sitemap)}</a>
         </nav>
 
         <div class="header-actions">
@@ -173,6 +175,14 @@ export function renderLayout(p: PageShellParams): string {
         </div>
       </div>
     </header>
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <a href="${homeUrl}#calculators">${escapeHtml(t.nav_calculators)} (12)</a>
+      <a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "salario-liquido" : p.locale === "es" ? "salario-neto" : "salary-after-tax"}/">${p.locale === "pt" ? "Salário Líquido" : p.locale === "es" ? "Salario Neto" : "Salary Tax"}</a>
+      <a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "credito-habitacao" : p.locale === "es" ? "calculadora-hipoteca" : "mortgage-calculator"}/">${p.locale === "pt" ? "Crédito" : p.locale === "es" ? "Hipoteca" : "Mortgage"}</a>
+      <a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "calculadora-dividendos" : p.locale === "es" ? "calculadora-dividendos" : "dividend-income-calculator"}/">${p.locale === "pt" ? "Dividendos" : p.locale === "es" ? "Dividendos" : "Dividends"}</a>
+      <a href="${guidesUrl}">${escapeHtml(t.nav_guides)}</a>
+      <a href="${p.locale === "pt" ? `${base}/pt/mapa-do-site/` : p.locale === "es" ? `${base}/es/mapa-del-sitio/` : `${base}/sitemap/`}">${escapeHtml(t.nav_sitemap)}</a>
+    </nav>
 
     ${p.showTopAd !== false ? `<div class="container">${renderAdSlot("top", p.locale, p.cfg)}</div>` : ""}
 
@@ -198,21 +208,25 @@ export function renderLayout(p: PageShellParams): string {
           <div class="footer-col">
             <h4>${escapeHtml(t.nav_calculators)}</h4>
             <ul>
-              <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "salario-liquido" : p.locale === "es" ? "salario-neto" : "salary-after-tax"}/">${p.locale === "pt" ? "Salário Líquido (10 Países)" : p.locale === "es" ? "Salario Neto (10 Países)" : "Salary After Tax (10 Countries)"}</a></li>
+              <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "salario-liquido" : p.locale === "es" ? "salario-neto" : "salary-after-tax"}/">${p.locale === "pt" ? "Salário Líquido (14 Países)" : p.locale === "es" ? "Salario Neto (14 Países)" : "Salary After Tax (14 Countries)"}</a></li>
+              <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "comparar-propostas-salario" : p.locale === "es" ? "comparar-ofertas-salario" : "compare-job-offers"}/">${p.locale === "pt" ? "Comparar Propostas Internacionais" : p.locale === "es" ? "Comparar Ofertas Internacionales" : "International Offer Comparison"}</a></li>
               <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "credito-habitacao" : p.locale === "es" ? "calculadora-hipoteca" : "mortgage-calculator"}/">${p.locale === "pt" ? "Crédito Habitação & Euribor" : p.locale === "es" ? "Hipoteca y Estrés Euríbor" : "Mortgage & Euribor Stress Test"}</a></li>
               <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "juros-compostos" : p.locale === "es" ? "interes-compuesto" : "compound-interest"}/">${p.locale === "pt" ? "Juros Compostos & Inflação" : p.locale === "es" ? "Interés Compuesto e Inflación" : "Compound Interest & Inflation"}</a></li>
+              <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "calculadora-dividendos" : p.locale === "es" ? "calculadora-dividendos" : "dividend-income-calculator"}/">${p.locale === "pt" ? "Renda Passiva em Dividendos" : p.locale === "es" ? "Renta Pasiva en Dividendos" : "Dividend Passive Income (DRIP)"}</a></li>
               <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "reforma-fire" : p.locale === "es" ? "retiro-fire" : "fire-retirement"}/">${p.locale === "pt" ? "Reforma Antecipada FIRE" : p.locale === "es" ? "Retiro Anticipado FIRE" : "FIRE Early Retirement"}</a></li>
-              <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "tarifa-freelancer" : p.locale === "es" ? "tarifa-autonomo" : "freelance-rate"}/">${p.locale === "pt" ? "Tarifa Freelancer / Hora" : p.locale === "es" ? "Tarifa Autónomo / Hora" : "Freelance Hourly Rate"}</a></li>
+              <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "meta-de-poupanca" : p.locale === "es" ? "meta-de-ahorro" : "savings-goal-calculator"}/">${p.locale === "pt" ? "Plano de Meta de Poupança" : p.locale === "es" ? "Plan de Meta de Ahorro" : "Savings Goal Planner"}</a></li>
+              <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "calculadora-inflacao" : p.locale === "es" ? "calculadora-inflacion" : "inflation-calculator"}/">${p.locale === "pt" ? "Inflação & Poder de Compra" : p.locale === "es" ? "Inflación y Poder Adquisitivo" : "Inflation Purchasing Power"}</a></li>
             </ul>
           </div>
           <div class="footer-col">
-            <h4>Trust & Legal</h4>
+            <h4>${escapeHtml(t.footer_trust)}</h4>
             <ul>
               <li><a href="${aboutUrl}">${escapeHtml(t.footer_about)}</a></li>
               <li><a href="${methodUrl}">${escapeHtml(t.footer_methodology)}</a></li>
               <li><a href="${privacyUrl}">${escapeHtml(t.footer_privacy)}</a></li>
               <li><a href="${termsUrl}">${escapeHtml(t.footer_terms)}</a></li>
               <li><a href="${contactUrl}">${escapeHtml(t.footer_contact)}</a></li>
+              <li><a href="${p.locale === "pt" ? `${base}/pt/mapa-do-site/` : p.locale === "es" ? `${base}/es/mapa-del-sitio/` : `${base}/sitemap/`}">${escapeHtml(t.nav_sitemap)}</a></li>
               <li><button type="button" data-open-consent="1" style="background:none;border:none;padding:0;color:#6ee7b7;font:inherit;cursor:pointer;">${escapeHtml(t.cookie_manage)}</button></li>
             </ul>
           </div>
@@ -247,20 +261,20 @@ export function renderLayout(p: PageShellParams): string {
         <p style="margin:0 0 18px;font-size:0.87rem;color:var(--ink-soft)">${escapeHtml(t.pro_modal_sub)}</p>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
           <div class="kpi" style="text-align:center">
-            <div class="kpi-label">Monthly</div>
+            <div class="kpi-label">${escapeHtml(t.pro_monthly)}</div>
             <div class="kpi-value" style="color:var(--navy)">€7</div>
-            <div class="kpi-sub">/ month</div>
+            <div class="kpi-sub">${escapeHtml(t.pro_per_mo)}</div>
           </div>
           <div class="kpi emerald" style="text-align:center">
-            <div class="kpi-label">Annual (-65%)</div>
+            <div class="kpi-label">${escapeHtml(t.pro_annual)}</div>
             <div class="kpi-value">€29</div>
-            <div class="kpi-sub">/ year</div>
+            <div class="kpi-sub">${escapeHtml(t.pro_per_yr)}</div>
           </div>
         </div>
         <div style="display:grid;gap:8px">
-          <a id="pro-annual-cta" href="${escapeHtml(p.cfg.stripeProAnnualUrl || "#activate-pro")}" target="${p.cfg.stripeProAnnualUrl ? "_blank" : "_self"}" rel="noopener" class="btn btn-emerald" data-pro-checkout="annual">Unlock Annual Pass (€29/year)</a>
-          <a id="pro-monthly-cta" href="${escapeHtml(p.cfg.stripeProMonthlyUrl || "#activate-pro")}" target="${p.cfg.stripeProMonthlyUrl ? "_blank" : "_self"}" rel="noopener" class="btn btn-primary" data-pro-checkout="monthly">Unlock Monthly Pass (€7/month)</a>
-          <button type="button" class="btn btn-outline btn-sm" data-toggle-pro-preview="1">Preview Ad-Free Mode Locally</button>
+          <a id="pro-annual-cta" href="${escapeHtml(p.cfg.stripeProAnnualUrl || "#activate-pro")}" target="${p.cfg.stripeProAnnualUrl ? "_blank" : "_self"}" rel="noopener" class="btn btn-emerald" data-pro-checkout="annual">${escapeHtml(t.pro_cta_annual)}</a>
+          <a id="pro-monthly-cta" href="${escapeHtml(p.cfg.stripeProMonthlyUrl || "#activate-pro")}" target="${p.cfg.stripeProMonthlyUrl ? "_blank" : "_self"}" rel="noopener" class="btn btn-primary" data-pro-checkout="monthly">${escapeHtml(t.pro_cta_monthly)}</a>
+          <button type="button" class="btn btn-outline btn-sm" data-toggle-pro-preview="1">${escapeHtml(t.pro_preview_on)}</button>
         </div>
       </div>
     </div>

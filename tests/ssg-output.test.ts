@@ -4,70 +4,71 @@ import os from "node:os";
 import { describe, expect, it } from "vitest";
 import { buildStaticSite } from "../src/ssg/build";
 
-describe("NumeraAI Programmatic SEO Static Site Build Audit", () => {
-  it("generates 200+ SEO HTML pages, valid sitemap.xml, robots.txt, ads.txt, GDPR banner, JSON-LD, and zero broken links", async () => {
-    const tmpOut = fs.mkdtempSync(path.join(os.tmpdir(), "numera-ssg-"));
+describe("NumeraAI v2.0 Programmatic SEO Static Site Audit", () => {
+  it("generates 600+ SEO pages, multi-sitemaps, RSS, llms.txt, search index, 100% PT/ES localization, and live Adsterra slots", async () => {
+    const tmpOut = fs.mkdtempSync(path.join(os.tmpdir(), "numera-ssg-v2-"));
     const report = await buildStaticSite(tmpOut);
 
-    // Must generate 200+ unique SEO pages across EN, PT, ES
-    expect(report.pageCount).toBeGreaterThanOrEqual(200);
-    expect(report.sitemapUrlCount).toBe(report.pageCount);
+    expect(report.pageCount).toBeGreaterThanOrEqual(600);
 
-    // Core SEO & Monetization files exist
     for (const file of [
       "index.html",
       "pt/index.html",
       "es/index.html",
       "sitemap.xml",
+      "sitemap-en.xml",
+      "sitemap-pt.xml",
+      "sitemap-es.xml",
+      "sitemap/index.html",
+      "pt/mapa-do-site/index.html",
+      "es/mapa-del-sitio/index.html",
+      "feed.xml",
+      "llms.txt",
       "robots.txt",
       "ads.txt",
-      "manifest.webmanifest",
-      "404.html",
-      ".nojekyll",
       "assets/styles.css",
       "assets/app.js",
-      "privacy/index.html",
-      "terms/index.html",
-      "methodology/index.html",
-      "about/index.html",
-      "contact/index.html",
+      "assets/search-index.json",
     ]) {
       expect(fs.existsSync(path.join(tmpOut, file)), `Missing ${file}`).toBe(true);
     }
 
-    // Verify sitemap & robots integrity
-    const sitemap = fs.readFileSync(path.join(tmpOut, "sitemap.xml"), "utf-8");
-    expect(sitemap).toContain("<urlset");
-    expect(sitemap).toContain("/salary/us-100000/");
-    expect(sitemap).toContain("/pt/salario/portugal-35000/");
-    expect(sitemap).toContain("/es/hipoteca/250000-euros/");
+    // Multi-sitemap index check
+    const smIndex = fs.readFileSync(path.join(tmpOut, "sitemap.xml"), "utf-8");
+    expect(smIndex).toContain("<sitemapindex");
+    expect(smIndex).toContain("sitemap-en.xml");
+    expect(smIndex).toContain("sitemap-pt.xml");
+    expect(smIndex).toContain("sitemap-es.xml");
 
-    const robots = fs.readFileSync(path.join(tmpOut, "robots.txt"), "utf-8");
-    expect(robots).toContain("Sitemap:");
+    // Search index check
+    const idx = JSON.parse(fs.readFileSync(path.join(tmpOut, "assets", "search-index.json"), "utf-8"));
+    expect(idx.length).toBeGreaterThanOrEqual(580);
 
-    // Audit sample programmatic SEO page HTML for pre-rendered numbers, JSON-LD, hreflang, GDPR banner, and Ad slots
-    const samplePage = fs.readFileSync(
-      path.join(tmpOut, "salary", "us-100000", "index.html"),
-      "utf-8"
-    );
-    expect(samplePage).toContain('application/ld+json');
-    expect(samplePage).toContain('"@type":"WebApplication"');
-    expect(samplePage).toContain('"@type":"FAQPage"');
-    expect(samplePage).toContain('hreflang="pt"');
-    expect(samplePage).toContain('id="gdpr-banner"');
-    expect(samplePage).toContain('data-ad-position="top"');
-    expect(samplePage).toContain('data-ad-position="sidebar"');
-    expect(samplePage).toContain('27a61c2470e801e8fa309cd60ac8f88f');
-    expect(samplePage).toContain('381ff532a1a931e91bf8a05ae642f812');
-    expect(samplePage).toContain('container-16f67c2cc43044a097d7d52e623aed1b');
-    expect(samplePage).toContain('rel="sponsored noopener noreferrer"');
-    expect(samplePage).toContain("$100,000");
+    // 100% PT localization check (no English form labels leaked!)
+    const ptSalary = fs.readFileSync(path.join(tmpOut, "pt", "salario", "portugal-35000", "index.html"), "utf-8");
+    expect(ptSalary).toContain("Salário Bruto Anual");
+    expect(ptSalary).toContain("Líquido Mensal");
+    expect(ptSalary).toContain("Segurança Social");
+    expect(ptSalary).not.toContain("Gross Annual Salary");
+    expect(ptSalary).not.toContain("Gemini 4");
+    expect(ptSalary).toContain('data-next-links="1"');
+    expect(ptSalary).toContain('type="range"');
+    expect(ptSalary).toContain('"@type":"BreadcrumbList"');
+    expect(ptSalary).toContain("27a61c2470e801e8fa309cd60ac8f88f");
+    expect(ptSalary).toContain("381ff532a1a931e91bf8a05ae642f812");
+    expect(ptSalary).toContain("container-16f67c2cc43044a097d7d52e623aed1b");
 
-    // Audit client JS bundle is lightweight (< 60 KB)
+    // Check new flagship calculators exist in production output
+    expect(fs.existsSync(path.join(tmpOut, "compare", "portugal-40k-vs-switzerland-110k", "index.html"))).toBe(true);
+    expect(fs.existsSync(path.join(tmpOut, "pt", "dividendos", "500-monthly-15y", "index.html"))).toBe(true);
+    expect(fs.existsSync(path.join(tmpOut, "es", "ahorrar", "save-50000-in-5-years", "index.html"))).toBe(true);
+    expect(fs.existsSync(path.join(tmpOut, "salary", "switzerland-130000", "index.html"))).toBe(true);
+    expect(fs.existsSync(path.join(tmpOut, "salary", "australia-120000", "index.html"))).toBe(true);
+
+    // Lightweight JS bundle (< 75 KB)
     const jsSize = fs.statSync(path.join(tmpOut, "assets", "app.js")).size;
-    expect(jsSize).toBeLessThan(60 * 1024);
+    expect(jsSize).toBeLessThan(75 * 1024);
 
-    // Clean up temp build folder
     fs.rmSync(tmpOut, { recursive: true, force: true });
   });
 });

@@ -1,17 +1,7 @@
 import type { Locale, ToolCategory } from "../config/monetization.js";
 import { buildInstantAiStrategy, type AiActionPlan } from "../core/ai-insights.js";
-import {
-  calculateCompoundInterest,
-  calculateFire,
-  calculateFreelanceRate,
-  calculateLoan,
-  calculateMortgage,
-  calculateNetSalary,
-  calculateRentVsBuy,
-  calculateVatAndMargin,
-  type CountryCode,
-} from "../core/finance.js";
-import { formatMoney, formatMoneyExact } from "../core/i18n.js";
+import { renderCalculatorOutput } from "../core/calc-render.js";
+import { CLIENT_UI } from "../core/client-ui.js";
 
 interface RuntimeConfig {
   locale: Locale;
@@ -20,6 +10,13 @@ interface RuntimeConfig {
   ga4MeasurementId?: string;
   stripeProMonthlyUrl?: string;
   stripeProAnnualUrl?: string;
+}
+
+interface SearchEntry {
+  t: string; // title
+  u: string; // relative url
+  l: Locale; // locale
+  k: string; // tag
 }
 
 declare global {
@@ -41,10 +38,11 @@ function esc(str: string): string {
 }
 
 // ---------------------------------------------------------------------
-// 1. GDPR Cookie Consent & Dynamic AdSense / GA4 Loader
+// 1. GDPR Consent, Pro Modal & Ad-Free Toggle
 // ---------------------------------------------------------------------
 function initMonetizationAndConsent(): void {
   const cfg = window.__NUMERA_CFG__ ?? { locale: "en", basePath: "" };
+  const t = CLIENT_UI[cfg.locale] ?? CLIENT_UI.en;
   const banner = document.getElementById("gdpr-banner");
   const isPro = localStorage.getItem(PRO_KEY) === "1";
 
@@ -52,7 +50,7 @@ function initMonetizationAndConsent(): void {
     document.body.classList.add("pro-ad-free");
   }
 
-  const loadAdScripts = (personalized: boolean) => {
+  const loadOptionalAnalytics = (personalized: boolean) => {
     if (document.body.classList.contains("pro-ad-free")) return;
     if (cfg.adsenseClientId && !document.getElementById("adsense-script")) {
       const s = document.createElement("script");
@@ -60,17 +58,8 @@ function initMonetizationAndConsent(): void {
       s.async = true;
       s.crossOrigin = "anonymous";
       s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(cfg.adsenseClientId)}`;
-      if (!personalized) {
-        s.setAttribute("data-npa", "1");
-      }
+      if (!personalized) s.setAttribute("data-npa", "1");
       document.head.appendChild(s);
-      document.querySelectorAll("ins.adsbygoogle").forEach(() => {
-        try {
-          (window.adsbygoogle = window.adsbygoogle || []).push({});
-        } catch {
-          // ignore duplicate push
-        }
-      });
     }
     if (personalized && cfg.ga4MeasurementId && !document.getElementById("ga4-script")) {
       const ga = document.createElement("script");
@@ -85,9 +74,7 @@ function initMonetizationAndConsent(): void {
   if (!savedConsent && banner) {
     banner.classList.add("show");
   } else if (savedConsent === "accepted") {
-    loadAdScripts(true);
-  } else if (savedConsent === "essential") {
-    loadAdScripts(false);
+    loadOptionalAnalytics(true);
   }
 
   document.querySelectorAll("[data-consent]").forEach((btn) => {
@@ -95,17 +82,14 @@ function initMonetizationAndConsent(): void {
       const val = (btn as HTMLElement).dataset.consent || "essential";
       localStorage.setItem(CONSENT_KEY, val);
       banner?.classList.remove("show");
-      loadAdScripts(val === "accepted");
+      loadOptionalAnalytics(val === "accepted");
     });
   });
 
   document.querySelectorAll("[data-open-consent]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      banner?.classList.add("show");
-    });
+    btn.addEventListener("click", () => banner?.classList.add("show"));
   });
 
-  // Pro Modal handlers
   const modal = document.getElementById("pro-modal");
   document.querySelectorAll("[data-open-pro]").forEach((b) =>
     b.addEventListener("click", () => modal?.classList.add("open"))
@@ -120,7 +104,7 @@ function initMonetizationAndConsent(): void {
   document.querySelectorAll("[data-toggle-pro-preview]").forEach((btn) => {
     const syncLabel = () => {
       const active = document.body.classList.contains("pro-ad-free");
-      btn.textContent = active ? "Disable Ad-Free Preview" : "Preview Ad-Free Mode Locally";
+      btn.textContent = active ? t.pro_preview_off : t.pro_preview_on;
     };
     syncLabel();
     btn.addEventListener("click", () => {
@@ -132,7 +116,6 @@ function initMonetizationAndConsent(): void {
     });
   });
 
-  // If Stripe links are not configured yet, clicking Pro CTA activates local preview
   document.querySelectorAll("[data-pro-checkout]").forEach((link) => {
     link.addEventListener("click", (ev) => {
       const href = (link as HTMLAnchorElement).getAttribute("href");
@@ -144,10 +127,88 @@ function initMonetizationAndConsent(): void {
       }
     });
   });
+
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") {
+      modal?.classList.remove("open");
+    }
+  });
 }
 
 // ---------------------------------------------------------------------
-// 2. Live Calculator Hydration + Charts + CSV + AI Optimizer
+// 2. Instant Global Search across all 550+ Calculators & Scenarios
+// ---------------------------------------------------------------------
+function initGlobalSearch(): void {
+  const input = document.querySelector<HTMLInputElement>("[data-global-search]");
+  const resultsBox = document.querySelector<HTMLElement>("[data-search-results]");
+  if (!input || !resultsBox) return;
+
+  const cfg = window.__NUMERA_CFG__ ?? { locale: "en", basePath: "" };
+  let indexCache: SearchEntry[] | null = null;
+
+  const loadIndex = async (): Promise<SearchEntry[]> => {
+    if (indexCache) return indexCache;
+    try {
+      const res = await fetch(`${cfg.basePath}/assets/search-index.json`);
+      if (res.ok) {
+        indexCache = (await res.json()) as SearchEntry[];
+        return indexCache;
+      }
+    } catch {
+      // ignore network failure
+    }
+    return [];
+  };
+
+  input.addEventListener("focus", () => {
+    void loadIndex();
+  });
+
+  input.addEventListener("input", async () => {
+    const q = input.value.trim().toLowerCase();
+    if (q.length < 2) {
+      resultsBox.classList.remove("open");
+      resultsBox.innerHTML = "";
+      return;
+    }
+    const items = await loadIndex();
+    const tokens = q.split(/\s+/).filter(Boolean);
+    const scored = items
+      .filter((it) => {
+        const hay = `${it.t} ${it.k} ${it.u}`.toLowerCase();
+        return tokens.every((tok) => hay.includes(tok));
+      })
+      .sort((a, b) => (a.l === cfg.locale ? -1 : 1) - (b.l === cfg.locale ? -1 : 1))
+      .slice(0, 12);
+
+    if (scored.length === 0) {
+      resultsBox.classList.remove("open");
+      return;
+    }
+
+    resultsBox.innerHTML = scored
+      .map(
+        (it) =>
+          `<a class="search-item" href="${esc(cfg.basePath + it.u)}"><span>${esc(it.t)}</span><span class="search-tag">${esc(it.l.toUpperCase())} · ${esc(it.k)}</span></a>`
+      )
+      .join("");
+    resultsBox.classList.add("open");
+  });
+
+  document.addEventListener("click", (ev) => {
+    if (!input.contains(ev.target as Node) && !resultsBox.contains(ev.target as Node)) {
+      resultsBox.classList.remove("open");
+    }
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") {
+      resultsBox.classList.remove("open");
+    }
+  });
+}
+
+// ---------------------------------------------------------------------
+// 3. Unified 12-Calculator Hydration + Sliders + Embed + WhatsApp Share
 // ---------------------------------------------------------------------
 function readFormParams(form: HTMLFormElement): Record<string, string | number> {
   const out: Record<string, string | number> = {};
@@ -155,7 +216,15 @@ function readFormParams(form: HTMLFormElement): Record<string, string | number> 
   fd.forEach((val, key) => {
     const str = String(val);
     const num = Number(str);
-    out[key] = str !== "" && !Number.isNaN(num) && key !== "country" && key !== "mode" ? num : str;
+    out[key] =
+      str !== "" &&
+      !Number.isNaN(num) &&
+      key !== "country" &&
+      key !== "countryA" &&
+      key !== "countryB" &&
+      key !== "mode"
+        ? num
+        : str;
   });
   return out;
 }
@@ -163,286 +232,102 @@ function readFormParams(form: HTMLFormElement): Record<string, string | number> 
 function hydrateCalculator(section: HTMLElement): void {
   const toolId = section.dataset.calculator as ToolCategory;
   const locale = (section.dataset.locale as Locale) || "en";
+  const cfg = window.__NUMERA_CFG__ ?? { locale, basePath: "" };
   const form = section.querySelector<HTMLFormElement>("[data-calc-form]");
   const kpiWrap = section.querySelector<HTMLElement>("[data-calc-kpis]");
   const chartWrap = section.querySelector<HTMLElement>("[data-calc-chart]");
   const tableWrap = section.querySelector<HTMLElement>("[data-calc-table]");
+  const nextWrap = section.querySelector<HTMLElement>("[data-next-links]");
+  const waLink = section.querySelector<HTMLAnchorElement>("[data-share-wa]");
   const aiHeadline = section.querySelector<HTMLElement>("[data-ai-headline]");
   const aiScore = section.querySelector<HTMLElement>("[data-ai-score]");
   const aiBullets = section.querySelector<HTMLElement>("[data-ai-bullets]");
-  const aiSource = section.querySelector<HTMLElement>("[data-ai-source]");
   if (!form || !kpiWrap) return;
 
-  // Apply URL query parameters if shared scenario link was opened
+  // Bind synchronized range sliders <-> numeric inputs
+  form.querySelectorAll<HTMLInputElement>("input[type='range'][data-sync-target]").forEach((rng) => {
+    const targetId = rng.dataset.syncTarget;
+    if (!targetId) return;
+    const numInput = document.getElementById(targetId) as HTMLInputElement | null;
+    if (!numInput) return;
+
+    rng.addEventListener("input", () => {
+      numInput.value = rng.value;
+      recalc();
+    });
+    numInput.addEventListener("input", () => {
+      const v = Number(numInput.value);
+      if (!Number.isNaN(v)) {
+        rng.value = String(Math.min(Number(rng.max), Math.max(Number(rng.min), v)));
+      }
+    });
+  });
+
+  // Apply URL query parameters when arriving from a cross-tool journey or shared link
   const urlParams = new URLSearchParams(window.location.search);
   urlParams.forEach((value, key) => {
     const el = form.elements.namedItem(key) as HTMLInputElement | HTMLSelectElement | null;
-    if (el) el.value = value;
+    if (el) {
+      el.value = value;
+      const syncedRange = form.querySelector<HTMLInputElement>(
+        `input[type='range'][data-sync-target='${el.id}']`
+      );
+      if (syncedRange) syncedRange.value = value;
+    }
   });
 
   let latestCsvRows: string[][] = [];
 
-  const renderAi = (plan: AiActionPlan) => {
+  const renderStrategy = (plan: AiActionPlan) => {
     if (aiHeadline) aiHeadline.textContent = plan.headline;
     if (aiScore) aiScore.textContent = `Score: ${plan.score}/100`;
     if (aiBullets) {
       aiBullets.innerHTML = plan.bullets.map((b) => `<li>${esc(b)}</li>`).join("");
     }
-    if (aiSource) {
-      aiSource.textContent =
-        locale === "pt"
-          ? "Motor: Otimizador Quantitativo Local (100% Privado · Sem API Externa)"
-          : locale === "es"
-            ? "Motor: Optimizador Cuantitativo Local (100% Privado · Sin API Externa)"
-            : "Engine: Built-In Quantitative Optimizer (100% Private · Zero External APIs)";
-    }
   };
 
   const recalc = () => {
     const p = readFormParams(form);
-    latestCsvRows = [];
+    const out = renderCalculatorOutput(toolId, p, locale, cfg.basePath);
+    kpiWrap.innerHTML = out.kpiHtml;
+    latestCsvRows = out.csvRows;
 
-    if (toolId === "salary") {
-      const res = calculateNetSalary({
-        country: String(p.country || "US") as CountryCode,
-        grossAnnual: Number(p.grossAnnual) || 0,
-        paymentsPerYear: Number(p.paymentsPerYear) === 14 ? 14 : 12,
-        pensionPct: Number(p.pensionPct) || 0,
-      });
-      kpiWrap.innerHTML = `
-        <div class="kpi primary"><div class="kpi-label">Net Monthly (${res.paymentsPerYear}×)</div><div class="kpi-value">${formatMoneyExact(res.netMonthly, res.symbol, locale)}</div><div class="kpi-sub">${res.takeHomePct}% take-home</div></div>
-        <div class="kpi emerald"><div class="kpi-label">Net Annual</div><div class="kpi-value">${formatMoney(res.netAnnual, res.symbol, locale)}</div><div class="kpi-sub">from ${formatMoney(res.grossAnnual, res.symbol, locale)}</div></div>
-        <div class="kpi"><div class="kpi-label">Income Tax</div><div class="kpi-value">${formatMoney(res.incomeTax, res.symbol, locale)}</div><div class="kpi-sub">Marginal: ${res.marginalRatePct}%</div></div>
-        <div class="kpi"><div class="kpi-label">Social Security</div><div class="kpi-value">${formatMoney(res.socialSecurity, res.symbol, locale)}</div><div class="kpi-sub">Effective total: ${res.effectiveTaxRatePct}%</div></div>
-      `;
-      const takeW = Math.max(4, Math.min(95, res.takeHomePct));
-      const taxW = Math.max(1, res.grossAnnual > 0 ? (res.incomeTax / res.grossAnnual) * 100 : 0);
-      const socW = Math.max(0, 100 - takeW - taxW);
-      if (chartWrap) {
+    if (chartWrap) {
+      if (out.chartSvg) {
         chartWrap.parentElement!.style.display = "block";
-        chartWrap.innerHTML = `
-          <svg viewBox="0 0 600 42" width="100%" height="42"><rect x="0" y="6" width="${(takeW * 6).toFixed(1)}" height="28" rx="6" fill="#047857"></rect><rect x="${(takeW * 6).toFixed(1)}" y="6" width="${(taxW * 6).toFixed(1)}" height="28" fill="#0b1f3a"></rect><rect x="${((takeW + taxW) * 6).toFixed(1)}" y="6" width="${(socW * 6).toFixed(1)}" height="28" rx="4" fill="#d97706"></rect></svg>
-          <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:0.75rem;color:#475569;margin-top:6px">
-            <span><strong style="color:#047857">■</strong> Net (${res.takeHomePct}%)</span>
-            <span><strong style="color:#0b1f3a">■</strong> Tax (${formatMoney(res.incomeTax, res.symbol, locale)})</span>
-            <span><strong style="color:#d97706">■</strong> Social (${formatMoney(res.socialSecurity, res.symbol, locale)})</span>
-          </div>`;
+        chartWrap.innerHTML = out.chartSvg;
+      } else {
+        chartWrap.parentElement!.style.display = "none";
       }
-      if (tableWrap) {
-        tableWrap.style.display = "block";
-        const pct = (v: number) =>
-          res.grossAnnual > 0 ? `${((v / res.grossAnnual) * 100).toFixed(1)}%` : "0.0%";
-        tableWrap.innerHTML = `
-          <table class="data-table"><thead><tr><th>Component</th><th>Annual</th><th>Per Payment (${res.paymentsPerYear}×)</th><th>% of Gross</th></tr></thead>
-          <tbody>
-            <tr><td>Gross Salary</td><td>${formatMoneyExact(res.grossAnnual, res.symbol, locale)}</td><td>${formatMoneyExact(res.grossAnnual / res.paymentsPerYear, res.symbol, locale)}</td><td>100.0%</td></tr>
-            <tr><td>Pre-Tax Pension</td><td>-${formatMoneyExact(res.pensionContribution, res.symbol, locale)}</td><td>-${formatMoneyExact(res.pensionContribution / res.paymentsPerYear, res.symbol, locale)}</td><td>${pct(res.pensionContribution)}</td></tr>
-            <tr><td>Income Tax</td><td>-${formatMoneyExact(res.incomeTax, res.symbol, locale)}</td><td>-${formatMoneyExact(res.incomeTax / res.paymentsPerYear, res.symbol, locale)}</td><td>${pct(res.incomeTax)}</td></tr>
-            <tr><td>Social Security</td><td>-${formatMoneyExact(res.socialSecurity, res.symbol, locale)}</td><td>-${formatMoneyExact(res.socialSecurity / res.paymentsPerYear, res.symbol, locale)}</td><td>${pct(res.socialSecurity)}</td></tr>
-            <tr><td><strong>Net Take-Home</strong></td><td><strong>${formatMoneyExact(res.netAnnual, res.symbol, locale)}</strong></td><td><strong>${formatMoneyExact(res.netMonthly, res.symbol, locale)}</strong></td><td><strong>${res.takeHomePct}%</strong></td></tr>
-          </tbody></table>`;
-      }
-      latestCsvRows = [
-        ["Component", "Annual", "Monthly"],
-        ["Gross", String(res.grossAnnual), String((res.grossAnnual / res.paymentsPerYear).toFixed(2))],
-        ["Income Tax", String(res.incomeTax), String((res.incomeTax / res.paymentsPerYear).toFixed(2))],
-        ["Social Security", String(res.socialSecurity), String((res.socialSecurity / res.paymentsPerYear).toFixed(2))],
-        ["Net Take-Home", String(res.netAnnual), String(res.netMonthly)],
-      ];
-    } else if (toolId === "mortgage") {
-      const res = calculateMortgage({
-        propertyPrice: Number(p.propertyPrice) || 300000,
-        downPaymentPct: Number(p.downPaymentPct) || 20,
-        annualInterestPct: Number(p.annualInterestPct) || 3.8,
-        termYears: Number(p.termYears) || 30,
-        extraMonthlyPayment: Number(p.extraMonthlyPayment) || 0,
-      });
-      kpiWrap.innerHTML = `
-        <div class="kpi primary"><div class="kpi-label">Monthly Payment</div><div class="kpi-value">${formatMoneyExact(res.monthlyPayment, "€", locale)}</div><div class="kpi-sub">Loan: ${formatMoney(res.loanAmount, "€", locale)} (${res.ltvPct}% LTV)</div></div>
-        <div class="kpi"><div class="kpi-label">Total Interest</div><div class="kpi-value">${formatMoney(res.totalInterest, "€", locale)}</div><div class="kpi-sub">Total paid: ${formatMoney(res.totalPaid, "€", locale)}</div></div>
-        <div class="kpi"><div class="kpi-label">Stress Test (+2%)</div><div class="kpi-value">${formatMoneyExact(res.stressPlus2PctMonthly, "€", locale)}</div><div class="kpi-sub">+1%: ${formatMoneyExact(res.stressPlus1PctMonthly, "€", locale)}/mo</div></div>
-        <div class="kpi emerald"><div class="kpi-label">Extra Payment Savings</div><div class="kpi-value">${formatMoney(res.interestSavedWithExtra, "€", locale)}</div><div class="kpi-sub">${res.monthsSavedWithExtra} months shaved off</div></div>
-      `;
-      const sample = res.yearlySchedule.filter(
-        (_, i, a) => i === 0 || (i + 1) % 5 === 0 || i === a.length - 1
-      );
-      if (chartWrap) {
-        const maxBal = Math.max(1, res.loanAmount);
-        chartWrap.parentElement!.style.display = "block";
-        chartWrap.innerHTML = `<svg viewBox="0 0 600 145" width="100%" height="145">${sample
-          .map((row, idx) => {
-            const w = Math.max(16, Math.floor(540 / sample.length) - 8);
-            const x = 30 + idx * (540 / sample.length);
-            const h = Math.max(4, Math.round((row.remainingBalance / maxBal) * 110));
-            return `<rect x="${x.toFixed(1)}" y="${120 - h}" width="${w}" height="${h}" rx="4" fill="#0b1f3a"></rect><text x="${(x + w / 2).toFixed(1)}" y="136" text-anchor="middle" font-size="10" fill="#64748b">Y${row.year}</text>`;
-          })
-          .join("")}</svg>`;
-      }
-      if (tableWrap) {
-        tableWrap.style.display = "block";
-        tableWrap.innerHTML = `<table class="data-table"><thead><tr><th>Year</th><th>Principal Paid</th><th>Interest Paid</th><th>Remaining Balance</th></tr></thead><tbody>${sample
-          .map(
-            (r) =>
-              `<tr><td>Year ${r.year}</td><td>${formatMoney(r.principalPaid, "€", locale)}</td><td>${formatMoney(r.interestPaid, "€", locale)}</td><td>${formatMoney(r.remainingBalance, "€", locale)}</td></tr>`
-          )
-          .join("")}</tbody></table>`;
-      }
-      latestCsvRows = [
-        ["Year", "PrincipalPaid", "InterestPaid", "RemainingBalance"],
-        ...res.yearlySchedule.map((r) => [
-          String(r.year),
-          String(r.principalPaid),
-          String(r.interestPaid),
-          String(r.remainingBalance),
-        ]),
-      ];
-    } else if (toolId === "compound") {
-      const res = calculateCompoundInterest({
-        initialAmount: Number(p.initialAmount) || 0,
-        monthlyContribution: Number(p.monthlyContribution) || 0,
-        annualReturnPct: Number(p.annualReturnPct) || 7.5,
-        years: Number(p.years) || 20,
-        inflationPct: Number(p.inflationPct) ?? 2.5,
-        capitalGainsTaxPct: Number(p.capitalGainsTaxPct) || 0,
-      });
-      kpiWrap.innerHTML = `
-        <div class="kpi primary"><div class="kpi-label">Future Value</div><div class="kpi-value">${formatMoney(res.finalBalance, "€", locale)}</div><div class="kpi-sub">${res.interestSharePct}% from interest</div></div>
-        <div class="kpi emerald"><div class="kpi-label">Compound Interest</div><div class="kpi-value">+${formatMoney(res.totalInterestEarned, "€", locale)}</div><div class="kpi-sub">Contributed: ${formatMoney(res.totalContributed, "€", locale)}</div></div>
-        <div class="kpi"><div class="kpi-label">Real Value (Inflation)</div><div class="kpi-value">${formatMoney(res.inflationAdjustedBalance, "€", locale)}</div><div class="kpi-sub">Today's purchasing power</div></div>
-        <div class="kpi"><div class="kpi-label">After Cap-Gains Tax</div><div class="kpi-value">${formatMoney(res.afterTaxBalance, "€", locale)}</div><div class="kpi-sub">Net liquid value</div></div>
-      `;
-      const sample = res.yearlySchedule.filter(
-        (_, i, a) => i === 0 || (i + 1) % Math.max(1, Math.ceil(a.length / 8)) === 0 || i === a.length - 1
-      );
-      if (chartWrap) {
-        const maxVal = Math.max(1, res.finalBalance);
-        chartWrap.parentElement!.style.display = "block";
-        chartWrap.innerHTML = `<svg viewBox="0 0 600 145" width="100%" height="145">${sample
-          .map((row, idx) => {
-            const w = Math.max(18, Math.floor(540 / sample.length) - 8);
-            const x = 30 + idx * (540 / sample.length);
-            const totH = Math.max(6, Math.round((row.nominalBalance / maxVal) * 112));
-            const contH = Math.max(3, Math.round((row.contributed / maxVal) * 112));
-            return `<rect x="${x.toFixed(1)}" y="${120 - totH}" width="${w}" height="${Math.max(0, totH - contH)}" rx="3" fill="#047857"></rect><rect x="${x.toFixed(1)}" y="${120 - contH}" width="${w}" height="${contH}" rx="2" fill="#0b1f3a"></rect><text x="${(x + w / 2).toFixed(1)}" y="136" text-anchor="middle" font-size="10" fill="#64748b">Y${row.year}</text>`;
-          })
-          .join("")}</svg>`;
-      }
-      if (tableWrap) {
-        tableWrap.style.display = "block";
-        tableWrap.innerHTML = `<table class="data-table"><thead><tr><th>Year</th><th>Contributed</th><th>Interest</th><th>Nominal</th><th>Real Value</th></tr></thead><tbody>${sample
-          .map(
-            (r) =>
-              `<tr><td>Year ${r.year}</td><td>${formatMoney(r.contributed, "€", locale)}</td><td>+${formatMoney(r.interestEarned, "€", locale)}</td><td><strong>${formatMoney(r.nominalBalance, "€", locale)}</strong></td><td>${formatMoney(r.realBalance, "€", locale)}</td></tr>`
-          )
-          .join("")}</tbody></table>`;
-      }
-      latestCsvRows = [
-        ["Year", "Contributed", "InterestEarned", "NominalBalance", "RealBalance"],
-        ...res.yearlySchedule.map((r) => [
-          String(r.year),
-          String(r.contributed),
-          String(r.interestEarned),
-          String(r.nominalBalance),
-          String(r.realBalance),
-        ]),
-      ];
-    } else if (toolId === "fire") {
-      const res = calculateFire({
-        monthlyExpenses: Number(p.monthlyExpenses) || 2200,
-        currentPortfolio: Number(p.currentPortfolio) || 0,
-        monthlyInvestment: Number(p.monthlyInvestment) || 0,
-        realReturnPct: Number(p.realReturnPct) || 5.5,
-        safeWithdrawalRatePct: Number(p.safeWithdrawalRatePct) || 4,
-      });
-      kpiWrap.innerHTML = `
-        <div class="kpi primary"><div class="kpi-label">FIRE Number</div><div class="kpi-value">${formatMoney(res.fireNumber, "€", locale)}</div><div class="kpi-sub">${res.progressPct}% funded today</div></div>
-        <div class="kpi emerald"><div class="kpi-label">Years to FIRE</div><div class="kpi-value">${res.yearsToFire} yrs</div><div class="kpi-sub">10Y passive: ${formatMoney(res.projectedMonthlyPassiveIncomeIn10Y, "€", locale)}/mo</div></div>
-        <div class="kpi"><div class="kpi-label">Lean FIRE</div><div class="kpi-value">${formatMoney(res.leanFireNumber, "€", locale)}</div><div class="kpi-sub">80% expenses</div></div>
-        <div class="kpi"><div class="kpi-label">Fat FIRE</div><div class="kpi-value">${formatMoney(res.fatFireNumber, "€", locale)}</div><div class="kpi-sub">150% expenses</div></div>
-      `;
-      latestCsvRows = [
-        ["Metric", "Value"],
-        ["FIRE Number", String(res.fireNumber)],
-        ["Years to FIRE", String(res.yearsToFire)],
-        ["Lean FIRE", String(res.leanFireNumber)],
-        ["Fat FIRE", String(res.fatFireNumber)],
-      ];
-    } else if (toolId === "freelance") {
-      const res = calculateFreelanceRate({
-        targetNetAnnual: Number(p.targetNetAnnual) || 48000,
-        monthlyBusinessCosts: Number(p.monthlyBusinessCosts) || 0,
-        effectiveTaxPct: Number(p.effectiveTaxPct) || 30,
-        billableHoursPerWeek: Number(p.billableHoursPerWeek) || 28,
-        workingWeeksPerYear: Number(p.workingWeeksPerYear) || 44,
-      });
-      kpiWrap.innerHTML = `
-        <div class="kpi primary"><div class="kpi-label">Minimum Hourly Rate</div><div class="kpi-value">${formatMoneyExact(res.minimumHourlyRate, "€", locale)}/h</div><div class="kpi-sub">${res.billableHoursPerYear} billable hrs/yr</div></div>
-        <div class="kpi emerald"><div class="kpi-label">Recommended Day Rate</div><div class="kpi-value">${formatMoney(res.recommendedDayRate, "€", locale)}/day</div><div class="kpi-sub">7.5h billable day</div></div>
-        <div class="kpi"><div class="kpi-label">Monthly Gross Billing</div><div class="kpi-value">${formatMoney(res.requiredMonthlyRevenue, "€", locale)}</div><div class="kpi-sub">Excl. VAT/IVA</div></div>
-        <div class="kpi"><div class="kpi-label">Annual Tax Reserve</div><div class="kpi-value">${formatMoney(res.estimatedAnnualTax, "€", locale)}</div><div class="kpi-sub">Annual gross: ${formatMoney(res.requiredGrossAnnual, "€", locale)}</div></div>
-      `;
-      latestCsvRows = [
-        ["Metric", "Value"],
-        ["MinimumHourlyRate", String(res.minimumHourlyRate)],
-        ["RecommendedDayRate", String(res.recommendedDayRate)],
-        ["MonthlyGrossBilling", String(res.requiredMonthlyRevenue)],
-        ["AnnualGrossBilling", String(res.requiredGrossAnnual)],
-      ];
-    } else if (toolId === "loan") {
-      const res = calculateLoan({
-        amount: Number(p.amount) || 18000,
-        aprPct: Number(p.aprPct) || 7.9,
-        months: Number(p.months) || 60,
-        extraMonthly: Number(p.extraMonthly) || 0,
-      });
-      kpiWrap.innerHTML = `
-        <div class="kpi primary"><div class="kpi-label">Monthly Installment</div><div class="kpi-value">${formatMoneyExact(res.monthlyPayment, "€", locale)}</div><div class="kpi-sub">Total paid: ${formatMoney(res.totalRepayment, "€", locale)}</div></div>
-        <div class="kpi"><div class="kpi-label">Total Interest</div><div class="kpi-value">${formatMoney(res.totalInterest, "€", locale)}</div><div class="kpi-sub">${res.interestCostPct}% of principal</div></div>
-        <div class="kpi emerald"><div class="kpi-label">Interest Saved (Extra)</div><div class="kpi-value">${formatMoney(res.interestSaved, "€", locale)}</div><div class="kpi-sub">${res.monthsSaved} months faster</div></div>
-      `;
-    } else if (toolId === "rent-vs-buy") {
-      const res = calculateRentVsBuy({
-        homePrice: Number(p.homePrice) || 300000,
-        downPaymentPct: Number(p.downPaymentPct) || 20,
-        mortgageRatePct: Number(p.mortgageRatePct) || 3.8,
-        monthlyRent: Number(p.monthlyRent) || 1250,
-        horizonYears: Number(p.horizonYears) || 10,
-        homeAppreciationPct: 3,
-        etfReturnPct: Number(p.etfReturnPct) || 7,
-      });
-      kpiWrap.innerHTML = `
-        <div class="kpi primary"><div class="kpi-label">Winner</div><div class="kpi-value">${res.winner === "buy" ? "Buy Home" : "Rent + Invest"}</div><div class="kpi-sub">Ahead by ${formatMoney(res.advantageAmount, "€", locale)}</div></div>
-        <div class="kpi emerald"><div class="kpi-label">Buyer Net Worth</div><div class="kpi-value">${formatMoney(res.buyerNetWorth, "€", locale)}</div><div class="kpi-sub">Outflow: ${formatMoney(res.buyerMonthlyOutflow, "€", locale)}/mo</div></div>
-        <div class="kpi"><div class="kpi-label">Renter ETF Net Worth</div><div class="kpi-value">${formatMoney(res.renterNetWorth, "€", locale)}</div><div class="kpi-sub">5% rule rent: ${formatMoney(res.breakEvenRent, "€", locale)}/mo</div></div>
-      `;
-    } else {
-      const res = calculateVatAndMargin({
-        amount: Number(p.amount) || 1000,
-        vatRatePct: Number(p.vatRatePct) || 23,
-        mode: p.mode === "remove" ? "remove" : "add",
-        unitCost: Number(p.unitCost) || 0,
-      });
-      kpiWrap.innerHTML = `
-        <div class="kpi primary"><div class="kpi-label">Gross (Incl. VAT)</div><div class="kpi-value">${formatMoneyExact(res.grossAmount, "€", locale)}</div><div class="kpi-sub">VAT: ${formatMoneyExact(res.vatAmount, "€", locale)}</div></div>
-        <div class="kpi"><div class="kpi-label">Net (Excl. VAT)</div><div class="kpi-value">${formatMoneyExact(res.netAmount, "€", locale)}</div><div class="kpi-sub">Base revenue</div></div>
-        <div class="kpi emerald"><div class="kpi-label">Net Gross Margin</div><div class="kpi-value">${res.grossMarginPct}%</div><div class="kpi-sub">Profit: ${formatMoneyExact(res.grossProfit, "€", locale)} · Markup ${res.markupPct}%</div></div>
-      `;
     }
 
-    renderAi(buildInstantAiStrategy(toolId, p, locale));
+    if (tableWrap) {
+      if (out.tableHtml) {
+        tableWrap.style.display = "block";
+        tableWrap.innerHTML = out.tableHtml;
+      } else {
+        tableWrap.style.display = "none";
+      }
+    }
+
+    if (nextWrap) {
+      nextWrap.innerHTML = out.nextLinksHtml;
+    }
+
+    if (waLink) {
+      const shareText = `${out.shareSummary} — ${window.location.href}`;
+      waLink.href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+    }
+
+    renderStrategy(buildInstantAiStrategy(toolId, p, locale));
   };
 
   form.addEventListener("input", recalc);
   form.addEventListener("change", recalc);
   if (window.location.search.length > 1) recalc();
 
-  // Instant self-sufficient local optimization button (zero external API keys, €0 cost forever)
-  section.querySelector("[data-run-ai]")?.addEventListener("click", () => {
-    const p = readFormParams(form);
-    renderAi(buildInstantAiStrategy(toolId, p, locale));
-  });
+  section.querySelector("[data-run-ai]")?.addEventListener("click", recalc);
 
-  // Export CSV
   section.querySelector("[data-export-csv]")?.addEventListener("click", () => {
     if (latestCsvRows.length === 0) recalc();
     const rows =
@@ -460,29 +345,38 @@ function hydrateCalculator(section: HTMLElement): void {
     a.click();
   });
 
-  // Print / Save PDF
-  section.querySelector("[data-print-pdf]")?.addEventListener("click", () => {
-    window.print();
-  });
+  section.querySelector("[data-print-pdf]")?.addEventListener("click", () => window.print());
 
-  // Copy Shareable Scenario Link
   section.querySelector("[data-copy-scenario]")?.addEventListener("click", async (ev) => {
     const btn = ev.currentTarget as HTMLButtonElement;
     const qs = new URLSearchParams();
-    for (const [k, v] of Object.entries(readFormParams(form))) {
-      qs.set(k, String(v));
-    }
+    for (const [k, v] of Object.entries(readFormParams(form))) qs.set(k, String(v));
     const shareUrl = `${window.location.origin}${window.location.pathname}?${qs.toString()}`;
     await navigator.clipboard.writeText(shareUrl);
+    const t = CLIENT_UI[locale] ?? CLIENT_UI.en;
     const orig = btn.textContent;
-    btn.textContent = "✓ Copied!";
+    btn.textContent = t.copied;
     setTimeout(() => {
       btn.textContent = orig;
     }, 1800);
+  });
+
+  // Backlink-generating Embed Widget Code
+  section.querySelector("[data-copy-embed]")?.addEventListener("click", async (ev) => {
+    const btn = ev.currentTarget as HTMLButtonElement;
+    const t = CLIENT_UI[locale] ?? CLIENT_UI.en;
+    const embedCode = `<iframe src="${window.location.origin}${window.location.pathname}" width="100%" height="680" style="border:1px solid #e2e8f0;border-radius:12px" loading="lazy"></iframe><p style="font-size:12px">Calculator powered by <a href="${window.location.origin}${cfg.basePath}/" target="_blank" rel="noopener">NumeraAI</a></p>`;
+    await navigator.clipboard.writeText(embedCode);
+    const orig = btn.textContent;
+    btn.textContent = t.embed_copied;
+    setTimeout(() => {
+      btn.textContent = orig;
+    }, 2000);
   });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   initMonetizationAndConsent();
+  initGlobalSearch();
   document.querySelectorAll<HTMLElement>("[data-calculator]").forEach(hydrateCalculator);
 });

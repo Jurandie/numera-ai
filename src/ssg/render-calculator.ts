@@ -1,18 +1,8 @@
 import type { Locale, SiteMonetizationConfig, ToolCategory } from "../config/monetization.js";
 import { buildInstantAiStrategy } from "../core/ai-insights.js";
-import {
-  calculateCompoundInterest,
-  calculateFire,
-  calculateFreelanceRate,
-  calculateLoan,
-  calculateMortgage,
-  calculateNetSalary,
-  calculateRentVsBuy,
-  calculateVatAndMargin,
-  COUNTRY_TAX_MODELS,
-  type CountryCode,
-} from "../core/finance.js";
-import { formatMoney, formatMoneyExact, localePrefix, UI_TEXT } from "../core/i18n.js";
+import { renderCalculatorOutput } from "../core/calc-render.js";
+import { COUNTRY_TAX_MODELS } from "../core/finance.js";
+import { localePrefix, UI_TEXT } from "../core/i18n.js";
 import type { EditorialGuide } from "../data/guides.js";
 import type { PseoScenario } from "../data/pseo.js";
 import { getToolById } from "../data/tools.js";
@@ -36,227 +26,29 @@ function renderPartnerCard(
   </div>`;
 }
 
-function renderInitialResultsHtml(
-  toolId: ToolCategory,
-  params: Record<string, number | string>,
-  locale: Locale
-): { kpiHtml: string; tableHtml: string; chartSvg: string } {
-  if (toolId === "salary") {
-    const res = calculateNetSalary({
-      country: String(params.country || "US") as CountryCode,
-      grossAnnual: Number(params.grossAnnual) || 85000,
-      paymentsPerYear: Number(params.paymentsPerYear) === 14 ? 14 : 12,
-      pensionPct: Number(params.pensionPct) || 0,
-    });
-    const takeW = Math.max(5, Math.min(95, res.takeHomePct));
-    const taxW = Math.max(2, res.grossAnnual > 0 ? (res.incomeTax / res.grossAnnual) * 100 : 0);
-    const socW = Math.max(0, 100 - takeW - taxW);
-    return {
-      kpiHtml: `
-        <div class="kpi primary"><div class="kpi-label">Net Monthly (${res.paymentsPerYear}×)</div><div class="kpi-value">${formatMoneyExact(res.netMonthly, res.symbol, locale)}</div><div class="kpi-sub">${res.takeHomePct}% take-home</div></div>
-        <div class="kpi emerald"><div class="kpi-label">Net Annual</div><div class="kpi-value">${formatMoney(res.netAnnual, res.symbol, locale)}</div><div class="kpi-sub">from ${formatMoney(res.grossAnnual, res.symbol, locale)}</div></div>
-        <div class="kpi"><div class="kpi-label">Income Tax</div><div class="kpi-value">${formatMoney(res.incomeTax, res.symbol, locale)}</div><div class="kpi-sub">Marginal: ${res.marginalRatePct}%</div></div>
-        <div class="kpi"><div class="kpi-label">Social Security</div><div class="kpi-value">${formatMoney(res.socialSecurity, res.symbol, locale)}</div><div class="kpi-sub">Effective total: ${res.effectiveTaxRatePct}%</div></div>
-      `,
-      chartSvg: `
-        <svg viewBox="0 0 600 42" width="100%" height="42" role="img" aria-label="Salary breakdown bar">
-          <rect x="0" y="6" width="${(takeW * 6).toFixed(1)}" height="28" rx="6" fill="#047857"></rect>
-          <rect x="${(takeW * 6).toFixed(1)}" y="6" width="${(taxW * 6).toFixed(1)}" height="28" fill="#0b1f3a"></rect>
-          <rect x="${((takeW + taxW) * 6).toFixed(1)}" y="6" width="${(socW * 6).toFixed(1)}" height="28" rx="4" fill="#d97706"></rect>
-        </svg>
-        <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:0.75rem;color:#475569;margin-top:6px">
-          <span><strong style="color:#047857">■</strong> Net Pay (${res.takeHomePct}%)</span>
-          <span><strong style="color:#0b1f3a">■</strong> Income Tax (${formatMoney(res.incomeTax, res.symbol, locale)})</span>
-          <span><strong style="color:#d97706">■</strong> Social Security (${formatMoney(res.socialSecurity, res.symbol, locale)})</span>
-        </div>
-      `,
-      tableHtml: `
-        <table class="data-table">
-          <thead><tr><th>Component</th><th>Annual</th><th>Per Payment (${res.paymentsPerYear}×)</th><th>% of Gross</th></tr></thead>
-          <tbody>
-            <tr><td>Gross Salary</td><td>${formatMoneyExact(res.grossAnnual, res.symbol, locale)}</td><td>${formatMoneyExact(res.grossAnnual / res.paymentsPerYear, res.symbol, locale)}</td><td>100.0%</td></tr>
-            <tr><td>Pre-Tax Pension</td><td>-${formatMoneyExact(res.pensionContribution, res.symbol, locale)}</td><td>-${formatMoneyExact(res.pensionContribution / res.paymentsPerYear, res.symbol, locale)}</td><td>${res.grossAnnual > 0 ? ((res.pensionContribution / res.grossAnnual) * 100).toFixed(1) : "0.0"}%</td></tr>
-            <tr><td>Income Tax</td><td>-${formatMoneyExact(res.incomeTax, res.symbol, locale)}</td><td>-${formatMoneyExact(res.incomeTax / res.paymentsPerYear, res.symbol, locale)}</td><td>${res.grossAnnual > 0 ? ((res.incomeTax / res.grossAnnual) * 100).toFixed(1) : "0.0"}%</td></tr>
-            <tr><td>Social Security</td><td>-${formatMoneyExact(res.socialSecurity, res.symbol, locale)}</td><td>-${formatMoneyExact(res.socialSecurity / res.paymentsPerYear, res.symbol, locale)}</td><td>${res.grossAnnual > 0 ? ((res.socialSecurity / res.grossAnnual) * 100).toFixed(1) : "0.0"}%</td></tr>
-            <tr><td><strong>Net Take-Home</strong></td><td><strong>${formatMoneyExact(res.netAnnual, res.symbol, locale)}</strong></td><td><strong>${formatMoneyExact(res.netMonthly, res.symbol, locale)}</strong></td><td><strong>${res.takeHomePct}%</strong></td></tr>
-          </tbody>
-        </table>`,
-    };
-  }
+function sliderField(
+  id: string,
+  name: string,
+  label: string,
+  val: number,
+  min: number,
+  max: number,
+  step: number
+): string {
+  return `<div class="field">
+    <label for="${id}">${escapeHtml(label)}</label>
+    <input id="${id}" name="${name}" type="number" step="${step}" min="${min}" value="${val}" />
+    <input type="range" data-sync-target="${id}" min="${min}" max="${max}" step="${step}" value="${Math.min(max, Math.max(min, val))}" aria-label="${escapeHtml(label)}" />
+  </div>`;
+}
 
-  if (toolId === "mortgage") {
-    const res = calculateMortgage({
-      propertyPrice: Number(params.propertyPrice) || 300000,
-      downPaymentPct: Number(params.downPaymentPct) || 20,
-      annualInterestPct: Number(params.annualInterestPct) || 3.8,
-      termYears: Number(params.termYears) || 30,
-      extraMonthlyPayment: Number(params.extraMonthlyPayment) || 150,
-    });
-    const sampleYears = res.yearlySchedule.filter(
-      (_, i, arr) => i === 0 || (i + 1) % 5 === 0 || i === arr.length - 1
-    );
-    const maxBal = Math.max(1, res.loanAmount);
-    const bars = sampleYears
-      .map((row, idx) => {
-        const w = Math.max(16, Math.floor(540 / sampleYears.length) - 8);
-        const x = 30 + idx * (540 / sampleYears.length);
-        const h = Math.max(4, Math.round((row.remainingBalance / maxBal) * 110));
-        return `<rect x="${x.toFixed(1)}" y="${120 - h}" width="${w}" height="${h}" rx="4" fill="#0b1f3a"></rect><text x="${(x + w / 2).toFixed(1)}" y="136" text-anchor="middle" font-size="10" fill="#64748b">Y${row.year}</text>`;
-      })
-      .join("");
-    return {
-      kpiHtml: `
-        <div class="kpi primary"><div class="kpi-label">Monthly Payment</div><div class="kpi-value">${formatMoneyExact(res.monthlyPayment, "€", locale)}</div><div class="kpi-sub">Loan: ${formatMoney(res.loanAmount, "€", locale)} (${res.ltvPct}% LTV)</div></div>
-        <div class="kpi"><div class="kpi-label">Total Interest</div><div class="kpi-value">${formatMoney(res.totalInterest, "€", locale)}</div><div class="kpi-sub">Total paid: ${formatMoney(res.totalPaid, "€", locale)}</div></div>
-        <div class="kpi"><div class="kpi-label">Stress Test (+2%)</div><div class="kpi-value">${formatMoneyExact(res.stressPlus2PctMonthly, "€", locale)}</div><div class="kpi-sub">+1%: ${formatMoneyExact(res.stressPlus1PctMonthly, "€", locale)}/mo</div></div>
-        <div class="kpi emerald"><div class="kpi-label">Extra Payment Savings</div><div class="kpi-value">${formatMoney(res.interestSavedWithExtra, "€", locale)}</div><div class="kpi-sub">${res.monthsSavedWithExtra} months shaved off</div></div>
-      `,
-      chartSvg: `<svg viewBox="0 0 600 145" width="100%" height="145" role="img" aria-label="Mortgage remaining balance curve">${bars}</svg>`,
-      tableHtml: `
-        <table class="data-table">
-          <thead><tr><th>Year</th><th>Principal Paid</th><th>Interest Paid</th><th>Remaining Balance</th></tr></thead>
-          <tbody>${sampleYears.map((r) => `<tr><td>Year ${r.year}</td><td>${formatMoney(r.principalPaid, "€", locale)}</td><td>${formatMoney(r.interestPaid, "€", locale)}</td><td>${formatMoney(r.remainingBalance, "€", locale)}</td></tr>`).join("")}</tbody>
-        </table>`,
-    };
-  }
-
-  if (toolId === "compound") {
-    const res = calculateCompoundInterest({
-      initialAmount: Number(params.initialAmount) || 5000,
-      monthlyContribution: Number(params.monthlyContribution) || 500,
-      annualReturnPct: Number(params.annualReturnPct) || 7.5,
-      years: Number(params.years) || 20,
-      inflationPct: Number(params.inflationPct) ?? 2.5,
-      capitalGainsTaxPct: Number(params.capitalGainsTaxPct) || 20,
-    });
-    const sampleYears = res.yearlySchedule.filter(
-      (_, i, arr) => i === 0 || (i + 1) % Math.max(1, Math.ceil(arr.length / 8)) === 0 || i === arr.length - 1
-    );
-    const maxVal = Math.max(1, res.finalBalance);
-    const bars = sampleYears
-      .map((row, idx) => {
-        const w = Math.max(18, Math.floor(540 / sampleYears.length) - 8);
-        const x = 30 + idx * (540 / sampleYears.length);
-        const totH = Math.max(6, Math.round((row.nominalBalance / maxVal) * 112));
-        const contH = Math.max(3, Math.round((row.contributed / maxVal) * 112));
-        const intH = Math.max(0, totH - contH);
-        return `
-          <rect x="${x.toFixed(1)}" y="${120 - totH}" width="${w}" height="${intH}" rx="3" fill="#047857"></rect>
-          <rect x="${x.toFixed(1)}" y="${120 - contH}" width="${w}" height="${contH}" rx="2" fill="#0b1f3a"></rect>
-          <text x="${(x + w / 2).toFixed(1)}" y="136" text-anchor="middle" font-size="10" fill="#64748b">Y${row.year}</text>`;
-      })
-      .join("");
-    return {
-      kpiHtml: `
-        <div class="kpi primary"><div class="kpi-label">Future Value</div><div class="kpi-value">${formatMoney(res.finalBalance, "€", locale)}</div><div class="kpi-sub">${res.interestSharePct}% from interest</div></div>
-        <div class="kpi emerald"><div class="kpi-label">Compound Interest</div><div class="kpi-value">+${formatMoney(res.totalInterestEarned, "€", locale)}</div><div class="kpi-sub">Contributed: ${formatMoney(res.totalContributed, "€", locale)}</div></div>
-        <div class="kpi"><div class="kpi-label">Real Value (Inflation)</div><div class="kpi-value">${formatMoney(res.inflationAdjustedBalance, "€", locale)}</div><div class="kpi-sub">Today's purchasing power</div></div>
-        <div class="kpi"><div class="kpi-label">After Cap-Gains Tax</div><div class="kpi-value">${formatMoney(res.afterTaxBalance, "€", locale)}</div><div class="kpi-sub">Net liquid value</div></div>
-      `,
-      chartSvg: `<svg viewBox="0 0 600 145" width="100%" height="145" role="img" aria-label="Compound wealth growth">${bars}</svg>`,
-      tableHtml: `
-        <table class="data-table">
-          <thead><tr><th>Year</th><th>Total Contributed</th><th>Interest Earned</th><th>Nominal Balance</th><th>Real Value</th></tr></thead>
-          <tbody>${sampleYears.map((r) => `<tr><td>Year ${r.year}</td><td>${formatMoney(r.contributed, "€", locale)}</td><td>+${formatMoney(r.interestEarned, "€", locale)}</td><td><strong>${formatMoney(r.nominalBalance, "€", locale)}</strong></td><td>${formatMoney(r.realBalance, "€", locale)}</td></tr>`).join("")}</tbody>
-        </table>`,
-    };
-  }
-
-  if (toolId === "fire") {
-    const res = calculateFire({
-      monthlyExpenses: Number(params.monthlyExpenses) || 2200,
-      currentPortfolio: Number(params.currentPortfolio) || 25000,
-      monthlyInvestment: Number(params.monthlyInvestment) || 1000,
-      realReturnPct: Number(params.realReturnPct) || 5.5,
-      safeWithdrawalRatePct: Number(params.safeWithdrawalRatePct) || 4,
-    });
-    return {
-      kpiHtml: `
-        <div class="kpi primary"><div class="kpi-label">FIRE Number</div><div class="kpi-value">${formatMoney(res.fireNumber, "€", locale)}</div><div class="kpi-sub">${res.progressPct}% funded today</div></div>
-        <div class="kpi emerald"><div class="kpi-label">Years to FIRE</div><div class="kpi-value">${res.yearsToFire} yrs</div><div class="kpi-sub">10Y passive: ${formatMoney(res.projectedMonthlyPassiveIncomeIn10Y, "€", locale)}/mo</div></div>
-        <div class="kpi"><div class="kpi-label">Lean FIRE (80%)</div><div class="kpi-value">${formatMoney(res.leanFireNumber, "€", locale)}</div><div class="kpi-sub">Essential lifestyle</div></div>
-        <div class="kpi"><div class="kpi-label">Fat FIRE (150%)</div><div class="kpi-value">${formatMoney(res.fatFireNumber, "€", locale)}</div><div class="kpi-sub">Abundant lifestyle</div></div>
-      `,
-      chartSvg: `<svg viewBox="0 0 600 38" width="100%" height="38"><rect x="0" y="8" width="600" height="22" rx="11" fill="#e2e8f0"></rect><rect x="0" y="8" width="${Math.max(12, res.progressPct * 6).toFixed(1)}" height="22" rx="11" fill="#047857"></rect></svg>`,
-      tableHtml: "",
-    };
-  }
-
-  if (toolId === "freelance") {
-    const res = calculateFreelanceRate({
-      targetNetAnnual: Number(params.targetNetAnnual) || 48000,
-      monthlyBusinessCosts: Number(params.monthlyBusinessCosts) || 400,
-      effectiveTaxPct: Number(params.effectiveTaxPct) || 30,
-      billableHoursPerWeek: Number(params.billableHoursPerWeek) || 28,
-      workingWeeksPerYear: Number(params.workingWeeksPerYear) || 44,
-    });
-    return {
-      kpiHtml: `
-        <div class="kpi primary"><div class="kpi-label">Minimum Hourly Rate</div><div class="kpi-value">${formatMoneyExact(res.minimumHourlyRate, "€", locale)}/h</div><div class="kpi-sub">${res.billableHoursPerYear} billable hrs/yr</div></div>
-        <div class="kpi emerald"><div class="kpi-label">Recommended Day Rate</div><div class="kpi-value">${formatMoney(res.recommendedDayRate, "€", locale)}/day</div><div class="kpi-sub">7.5h billable day</div></div>
-        <div class="kpi"><div class="kpi-label">Monthly Gross Billing</div><div class="kpi-value">${formatMoney(res.requiredMonthlyRevenue, "€", locale)}</div><div class="kpi-sub">Excl. VAT/IVA</div></div>
-        <div class="kpi"><div class="kpi-label">Annual Tax Reserve</div><div class="kpi-value">${formatMoney(res.estimatedAnnualTax, "€", locale)}</div><div class="kpi-sub">Annual gross: ${formatMoney(res.requiredGrossAnnual, "€", locale)}</div></div>
-      `,
-      chartSvg: "",
-      tableHtml: "",
-    };
-  }
-
-  if (toolId === "loan") {
-    const res = calculateLoan({
-      amount: Number(params.amount) || 18000,
-      aprPct: Number(params.aprPct) || 7.9,
-      months: Number(params.months) || 60,
-      extraMonthly: Number(params.extraMonthly) || 100,
-    });
-    return {
-      kpiHtml: `
-        <div class="kpi primary"><div class="kpi-label">Monthly Installment</div><div class="kpi-value">${formatMoneyExact(res.monthlyPayment, "€", locale)}</div><div class="kpi-sub">Total paid: ${formatMoney(res.totalRepayment, "€", locale)}</div></div>
-        <div class="kpi"><div class="kpi-label">Total Interest</div><div class="kpi-value">${formatMoney(res.totalInterest, "€", locale)}</div><div class="kpi-sub">${res.interestCostPct}% of principal</div></div>
-        <div class="kpi emerald"><div class="kpi-label">Interest Saved (Extra)</div><div class="kpi-value">${formatMoney(res.interestSaved, "€", locale)}</div><div class="kpi-sub">${res.monthsSaved} months faster</div></div>
-      `,
-      chartSvg: "",
-      tableHtml: "",
-    };
-  }
-
-  if (toolId === "rent-vs-buy") {
-    const res = calculateRentVsBuy({
-      homePrice: Number(params.homePrice) || 300000,
-      downPaymentPct: Number(params.downPaymentPct) || 20,
-      mortgageRatePct: Number(params.mortgageRatePct) || 3.8,
-      monthlyRent: Number(params.monthlyRent) || 1250,
-      horizonYears: Number(params.horizonYears) || 10,
-      homeAppreciationPct: Number(params.homeAppreciationPct) || 3,
-      etfReturnPct: Number(params.etfReturnPct) || 7,
-    });
-    return {
-      kpiHtml: `
-        <div class="kpi primary"><div class="kpi-label">Winner</div><div class="kpi-value">${res.winner === "buy" ? "Buy Home" : "Rent + Invest"}</div><div class="kpi-sub">Ahead by ${formatMoney(res.advantageAmount, "€", locale)}</div></div>
-        <div class="kpi emerald"><div class="kpi-label">Buyer Net Worth</div><div class="kpi-value">${formatMoney(res.buyerNetWorth, "€", locale)}</div><div class="kpi-sub">Outflow: ${formatMoney(res.buyerMonthlyOutflow, "€", locale)}/mo</div></div>
-        <div class="kpi"><div class="kpi-label">Renter ETF Net Worth</div><div class="kpi-value">${formatMoney(res.renterNetWorth, "€", locale)}</div><div class="kpi-sub">5% rule rent: ${formatMoney(res.breakEvenRent, "€", locale)}/mo</div></div>
-      `,
-      chartSvg: "",
-      tableHtml: "",
-    };
-  }
-
-  // VAT & Margin
-  const res = calculateVatAndMargin({
-    amount: Number(params.amount) || 1000,
-    vatRatePct: Number(params.vatRatePct) || 23,
-    mode: params.mode === "remove" ? "remove" : "add",
-    unitCost: Number(params.unitCost) || 450,
-  });
-  return {
-    kpiHtml: `
-      <div class="kpi primary"><div class="kpi-label">Gross (Incl. VAT)</div><div class="kpi-value">${formatMoneyExact(res.grossAmount, "€", locale)}</div><div class="kpi-sub">VAT: ${formatMoneyExact(res.vatAmount, "€", locale)}</div></div>
-      <div class="kpi"><div class="kpi-label">Net (Excl. VAT)</div><div class="kpi-value">${formatMoneyExact(res.netAmount, "€", locale)}</div><div class="kpi-sub">Base revenue</div></div>
-      <div class="kpi emerald"><div class="kpi-label">Net Gross Margin</div><div class="kpi-value">${res.grossMarginPct}%</div><div class="kpi-sub">Profit: ${formatMoneyExact(res.grossProfit, "€", locale)} · Markup ${res.markupPct}%</div></div>
-    `,
-    chartSvg: "",
-    tableHtml: "",
-  };
+function countryOptions(selected: string, locale: Locale): string {
+  return Object.values(COUNTRY_TAX_MODELS)
+    .map(
+      (c) =>
+        `<option value="${c.code}" ${c.code === selected ? "selected" : ""}>${escapeHtml(c.names[locale])} (${c.currency})</option>`
+    )
+    .join("");
 }
 
 function renderInputControls(
@@ -264,81 +56,109 @@ function renderInputControls(
   params: Record<string, number | string>,
   locale: Locale
 ): string {
+  const t = UI_TEXT[locale];
+
   if (toolId === "salary") {
-    const curCountry = String(params.country || "US");
-    const countryOpts = Object.values(COUNTRY_TAX_MODELS)
-      .map(
-        (c) =>
-          `<option value="${c.code}" ${c.code === curCountry ? "selected" : ""}>${escapeHtml(c.names[locale])} (${c.currency})</option>`
-      )
-      .join("");
     return `
-      <div class="field"><label for="f-country">Country / Tax System</label><select id="f-country" name="country">${countryOpts}</select></div>
-      <div class="field"><label for="f-gross">Gross Annual Salary</label><input id="f-gross" name="grossAnnual" type="number" step="500" min="0" value="${Number(params.grossAnnual) || 85000}" /></div>
-      <div class="field"><label for="f-pay">Payments / Year</label><select id="f-pay" name="paymentsPerYear"><option value="12" ${Number(params.paymentsPerYear) !== 14 ? "selected" : ""}>12 Months</option><option value="14" ${Number(params.paymentsPerYear) === 14 ? "selected" : ""}>14 Months (PT / ES)</option></select></div>
-      <div class="field"><label for="f-pension">Pre-Tax Pension (%)</label><input id="f-pension" name="pensionPct" type="number" step="0.5" min="0" max="40" value="${Number(params.pensionPct) || 0}" /></div>
+      <div class="field"><label for="f-country">${escapeHtml(t.lbl_country)}</label><select id="f-country" name="country">${countryOptions(String(params.country || "US"), locale)}</select></div>
+      ${sliderField("f-gross", "grossAnnual", t.lbl_gross, Number(params.grossAnnual) || 85000, 10000, 300000, 1000)}
+      <div class="field"><label for="f-pay">${escapeHtml(t.lbl_payments)}</label><select id="f-pay" name="paymentsPerYear"><option value="12" ${Number(params.paymentsPerYear) !== 14 ? "selected" : ""}>${escapeHtml(t.lbl_12m)}</option><option value="14" ${Number(params.paymentsPerYear) === 14 ? "selected" : ""}>${escapeHtml(t.lbl_14m)}</option></select></div>
+      ${sliderField("f-pension", "pensionPct", t.lbl_pension, Number(params.pensionPct) || 0, 0, 25, 0.5)}
+    `;
+  }
+  if (toolId === "offer-compare") {
+    return `
+      <div class="field"><label for="f-ca">${escapeHtml(t.lbl_country_a)}</label><select id="f-ca" name="countryA">${countryOptions(String(params.countryA || "PT"), locale)}</select></div>
+      ${sliderField("f-ga", "grossA", t.lbl_gross_a, Number(params.grossA) || 45000, 15000, 250000, 1000)}
+      <div class="field"><label for="f-cb">${escapeHtml(t.lbl_country_b)}</label><select id="f-cb" name="countryB">${countryOptions(String(params.countryB || "DE"), locale)}</select></div>
+      ${sliderField("f-gb", "grossB", t.lbl_gross_b, Number(params.grossB) || 72000, 15000, 250000, 1000)}
     `;
   }
   if (toolId === "mortgage") {
     return `
-      <div class="field"><label for="f-price">Property Price (€)</label><input id="f-price" name="propertyPrice" type="number" step="5000" min="10000" value="${Number(params.propertyPrice) || 300000}" /></div>
-      <div class="field"><label for="f-dp">Down Payment (%)</label><input id="f-dp" name="downPaymentPct" type="number" step="1" min="0" max="85" value="${Number(params.downPaymentPct) || 20}" /></div>
-      <div class="field"><label for="f-rate">Annual Interest Rate (%)</label><input id="f-rate" name="annualInterestPct" type="number" step="0.1" min="0" max="20" value="${Number(params.annualInterestPct) || 3.8}" /></div>
-      <div class="field"><label for="f-term">Loan Term (Years)</label><input id="f-term" name="termYears" type="number" step="1" min="5" max="40" value="${Number(params.termYears) || 30}" /></div>
-      <div class="field"><label for="f-extra">Extra Monthly Repayment (€)</label><input id="f-extra" name="extraMonthlyPayment" type="number" step="25" min="0" value="${Number(params.extraMonthlyPayment) || 150}" /></div>
+      ${sliderField("f-price", "propertyPrice", t.lbl_price, Number(params.propertyPrice) || 300000, 50000, 1200000, 5000)}
+      ${sliderField("f-dp", "downPaymentPct", t.lbl_dp, Number(params.downPaymentPct) || 20, 5, 70, 1)}
+      ${sliderField("f-rate", "annualInterestPct", t.lbl_rate, Number(params.annualInterestPct) || 3.8, 0.5, 10, 0.1)}
+      ${sliderField("f-term", "termYears", t.lbl_term_yrs, Number(params.termYears) || 30, 5, 40, 1)}
+      ${sliderField("f-extra", "extraMonthlyPayment", t.lbl_extra_mo, Number(params.extraMonthlyPayment) || 150, 0, 1500, 25)}
     `;
   }
   if (toolId === "compound") {
     return `
-      <div class="field"><label for="f-init">Initial Deposit (€)</label><input id="f-init" name="initialAmount" type="number" step="500" min="0" value="${Number(params.initialAmount) || 5000}" /></div>
-      <div class="field"><label for="f-mo">Monthly Contribution (€)</label><input id="f-mo" name="monthlyContribution" type="number" step="50" min="0" value="${Number(params.monthlyContribution) || 500}" /></div>
-      <div class="field"><label for="f-ret">Expected Annual Return (%)</label><input id="f-ret" name="annualReturnPct" type="number" step="0.25" min="0" max="30" value="${Number(params.annualReturnPct) || 7.5}" /></div>
-      <div class="field"><label for="f-yrs">Horizon (Years)</label><input id="f-yrs" name="years" type="number" step="1" min="1" max="50" value="${Number(params.years) || 20}" /></div>
-      <div class="field"><label for="f-inf">Inflation Rate (%)</label><input id="f-inf" name="inflationPct" type="number" step="0.1" min="0" max="15" value="${Number(params.inflationPct) ?? 2.5}" /></div>
-      <div class="field"><label for="f-cgt">Capital Gains Tax (%)</label><input id="f-cgt" name="capitalGainsTaxPct" type="number" step="1" min="0" max="45" value="${Number(params.capitalGainsTaxPct) || 20}" /></div>
+      ${sliderField("f-init", "initialAmount", t.lbl_init_dep, Number(params.initialAmount) || 5000, 0, 250000, 500)}
+      ${sliderField("f-mo", "monthlyContribution", t.lbl_mo_contrib, Number(params.monthlyContribution) || 500, 0, 5000, 50)}
+      ${sliderField("f-ret", "annualReturnPct", t.lbl_return, Number(params.annualReturnPct) || 7.5, 1, 15, 0.25)}
+      ${sliderField("f-yrs", "years", t.lbl_horizon, Number(params.years) || 20, 1, 45, 1)}
+      <div class="field"><label for="f-inf">${escapeHtml(t.lbl_inflation)}</label><input id="f-inf" name="inflationPct" type="number" step="0.1" min="0" max="15" value="${Number(params.inflationPct) ?? 2.5}" /></div>
+      <div class="field"><label for="f-cgt">${escapeHtml(t.lbl_cgt)}</label><input id="f-cgt" name="capitalGainsTaxPct" type="number" step="1" min="0" max="45" value="${Number(params.capitalGainsTaxPct) || 20}" /></div>
+    `;
+  }
+  if (toolId === "dividends") {
+    return `
+      ${sliderField("f-di", "initialPortfolio", t.lbl_cur_port, Number(params.initialPortfolio) || 15000, 0, 500000, 1000)}
+      ${sliderField("f-dm", "monthlyInvestment", t.lbl_mo_inv, Number(params.monthlyInvestment) || 500, 0, 5000, 50)}
+      ${sliderField("f-dy", "dividendYieldPct", t.lbl_div_yield, Number(params.dividendYieldPct) || 4.2, 1, 10, 0.1)}
+      ${sliderField("f-dg", "dividendGrowthPct", t.lbl_div_growth, Number(params.dividendGrowthPct) || 4.5, 0, 12, 0.5)}
+      <div class="field"><label for="f-dt">${escapeHtml(t.lbl_div_tax)}</label><input id="f-dt" name="dividendTaxPct" type="number" step="1" min="0" max="40" value="${Number(params.dividendTaxPct) || 25}" /></div>
+      ${sliderField("f-dyrs", "years", t.lbl_horizon, Number(params.years) || 15, 1, 35, 1)}
     `;
   }
   if (toolId === "fire") {
     return `
-      <div class="field"><label for="f-exp">Target Monthly Expenses (€)</label><input id="f-exp" name="monthlyExpenses" type="number" step="100" min="300" value="${Number(params.monthlyExpenses) || 2200}" /></div>
-      <div class="field"><label for="f-cur">Current Invested Portfolio (€)</label><input id="f-cur" name="currentPortfolio" type="number" step="1000" min="0" value="${Number(params.currentPortfolio) || 25000}" /></div>
-      <div class="field"><label for="f-inv">Monthly Investment (€)</label><input id="f-inv" name="monthlyInvestment" type="number" step="50" min="0" value="${Number(params.monthlyInvestment) || 1000}" /></div>
-      <div class="field"><label for="f-rr">Real Annual Return (%)</label><input id="f-rr" name="realReturnPct" type="number" step="0.25" min="1" max="15" value="${Number(params.realReturnPct) || 5.5}" /></div>
-      <div class="field"><label for="f-swr">Safe Withdrawal Rate (%)</label><input id="f-swr" name="safeWithdrawalRatePct" type="number" step="0.1" min="2.5" max="6" value="${Number(params.safeWithdrawalRatePct) || 4}" /></div>
+      ${sliderField("f-exp", "monthlyExpenses", t.lbl_mo_exp, Number(params.monthlyExpenses) || 2200, 500, 10000, 100)}
+      ${sliderField("f-cur", "currentPortfolio", t.lbl_cur_port, Number(params.currentPortfolio) || 25000, 0, 500000, 2500)}
+      ${sliderField("f-inv", "monthlyInvestment", t.lbl_mo_inv, Number(params.monthlyInvestment) || 1000, 100, 8000, 50)}
+      ${sliderField("f-rr", "realReturnPct", t.lbl_real_ret, Number(params.realReturnPct) || 5.5, 2, 10, 0.25)}
+      <div class="field"><label for="f-swr">${escapeHtml(t.lbl_swr)}</label><input id="f-swr" name="safeWithdrawalRatePct" type="number" step="0.1" min="2.5" max="6" value="${Number(params.safeWithdrawalRatePct) || 4}" /></div>
+    `;
+  }
+  if (toolId === "inflation") {
+    return `
+      ${sliderField("f-at", "amountToday", t.lbl_amt_today, Number(params.amountToday) || 50000, 1000, 500000, 1000)}
+      ${sliderField("f-air", "annualInflationPct", t.lbl_inflation, Number(params.annualInflationPct) || 3, 0.5, 12, 0.2)}
+      ${sliderField("f-iy", "years", t.lbl_horizon, Number(params.years) || 15, 1, 40, 1)}
+    `;
+  }
+  if (toolId === "savings-goal") {
+    return `
+      ${sliderField("f-tgt", "targetAmount", t.lbl_goal_amt, Number(params.targetAmount) || 50000, 1000, 500000, 1000)}
+      ${sliderField("f-is", "initialSavings", t.lbl_init_sav, Number(params.initialSavings) || 5000, 0, 200000, 500)}
+      ${sliderField("f-sy", "years", t.lbl_horizon, Number(params.years) || 5, 1, 30, 1)}
+      ${sliderField("f-syld", "annualYieldPct", t.lbl_yield, Number(params.annualYieldPct) || 4.5, 0, 12, 0.25)}
     `;
   }
   if (toolId === "freelance") {
     return `
-      <div class="field"><label for="f-net">Target Net Annual Income (€)</label><input id="f-net" name="targetNetAnnual" type="number" step="2000" min="5000" value="${Number(params.targetNetAnnual) || 48000}" /></div>
-      <div class="field"><label for="f-cost">Monthly Business Costs (€)</label><input id="f-cost" name="monthlyBusinessCosts" type="number" step="50" min="0" value="${Number(params.monthlyBusinessCosts) || 400}" /></div>
-      <div class="field"><label for="f-tax">Effective Tax & Social (%)</label><input id="f-tax" name="effectiveTaxPct" type="number" step="1" min="0" max="60" value="${Number(params.effectiveTaxPct) || 30}" /></div>
-      <div class="field"><label for="f-hrs">Billable Hours / Week</label><input id="f-hrs" name="billableHoursPerWeek" type="number" step="1" min="5" max="55" value="${Number(params.billableHoursPerWeek) || 28}" /></div>
-      <div class="field"><label for="f-wks">Working Weeks / Year</label><input id="f-wks" name="workingWeeksPerYear" type="number" step="1" min="20" max="52" value="${Number(params.workingWeeksPerYear) || 44}" /></div>
+      ${sliderField("f-net", "targetNetAnnual", t.lbl_target_net, Number(params.targetNetAnnual) || 48000, 15000, 200000, 1000)}
+      ${sliderField("f-cost", "monthlyBusinessCosts", t.lbl_biz_cost, Number(params.monthlyBusinessCosts) || 400, 0, 3000, 50)}
+      ${sliderField("f-tax", "effectiveTaxPct", t.lbl_eff_tax, Number(params.effectiveTaxPct) || 30, 5, 55, 1)}
+      <div class="field"><label for="f-hrs">${escapeHtml(t.lbl_bill_hrs)}</label><input id="f-hrs" name="billableHoursPerWeek" type="number" step="1" min="5" max="55" value="${Number(params.billableHoursPerWeek) || 28}" /></div>
+      <div class="field"><label for="f-wks">${escapeHtml(t.lbl_work_wks)}</label><input id="f-wks" name="workingWeeksPerYear" type="number" step="1" min="20" max="52" value="${Number(params.workingWeeksPerYear) || 44}" /></div>
     `;
   }
   if (toolId === "loan") {
     return `
-      <div class="field"><label for="f-amt">Loan Amount (€)</label><input id="f-amt" name="amount" type="number" step="500" min="500" value="${Number(params.amount) || 18000}" /></div>
-      <div class="field"><label for="f-apr">Annual APR / TAEG (%)</label><input id="f-apr" name="aprPct" type="number" step="0.2" min="0" max="35" value="${Number(params.aprPct) || 7.9}" /></div>
-      <div class="field"><label for="f-mos">Term (Months)</label><input id="f-mos" name="months" type="number" step="6" min="6" max="144" value="${Number(params.months) || 60}" /></div>
-      <div class="field"><label for="f-ext">Extra Monthly Payment (€)</label><input id="f-ext" name="extraMonthly" type="number" step="25" min="0" value="${Number(params.extraMonthly) || 100}" /></div>
+      ${sliderField("f-amt", "amount", t.lbl_loan_amt, Number(params.amount) || 18000, 1000, 100000, 500)}
+      ${sliderField("f-apr", "aprPct", t.lbl_apr, Number(params.aprPct) || 7.9, 0.5, 25, 0.2)}
+      ${sliderField("f-mos", "months", t.lbl_months, Number(params.months) || 60, 6, 120, 6)}
+      ${sliderField("f-ext", "extraMonthly", t.lbl_extra_mo, Number(params.extraMonthly) || 100, 0, 1000, 25)}
     `;
   }
   if (toolId === "rent-vs-buy") {
     return `
-      <div class="field"><label for="f-hp">Home Price (€)</label><input id="f-hp" name="homePrice" type="number" step="10000" min="50000" value="${Number(params.homePrice) || 300000}" /></div>
-      <div class="field"><label for="f-rdp">Down Payment (%)</label><input id="f-rdp" name="downPaymentPct" type="number" step="5" min="5" max="70" value="${Number(params.downPaymentPct) || 20}" /></div>
-      <div class="field"><label for="f-rmr">Mortgage Rate (%)</label><input id="f-rmr" name="mortgageRatePct" type="number" step="0.1" min="0.5" max="12" value="${Number(params.mortgageRatePct) || 3.8}" /></div>
-      <div class="field"><label for="f-rent">Comparable Monthly Rent (€)</label><input id="f-rent" name="monthlyRent" type="number" step="50" min="200" value="${Number(params.monthlyRent) || 1250}" /></div>
-      <div class="field"><label for="f-hz">Horizon (Years)</label><input id="f-hz" name="horizonYears" type="number" step="1" min="2" max="30" value="${Number(params.horizonYears) || 10}" /></div>
-      <div class="field"><label for="f-etf">ETF Return (% / yr)</label><input id="f-etf" name="etfReturnPct" type="number" step="0.5" min="1" max="15" value="${Number(params.etfReturnPct) || 7}" /></div>
+      ${sliderField("f-hp", "homePrice", t.lbl_price, Number(params.homePrice) || 300000, 80000, 1000000, 10000)}
+      ${sliderField("f-rdp", "downPaymentPct", t.lbl_dp, Number(params.downPaymentPct) || 20, 5, 60, 5)}
+      ${sliderField("f-rmr", "mortgageRatePct", t.lbl_rate, Number(params.mortgageRatePct) || 3.8, 0.5, 10, 0.1)}
+      ${sliderField("f-rent", "monthlyRent", t.lbl_rent, Number(params.monthlyRent) || 1250, 300, 5000, 50)}
+      ${sliderField("f-hz", "horizonYears", t.lbl_horizon, Number(params.horizonYears) || 10, 3, 30, 1)}
+      ${sliderField("f-etf", "etfReturnPct", t.lbl_etf_ret, Number(params.etfReturnPct) || 7, 2, 12, 0.5)}
     `;
   }
   return `
-    <div class="field"><label for="f-vamt">Amount (€)</label><input id="f-vamt" name="amount" type="number" step="50" min="0" value="${Number(params.amount) || 1000}" /></div>
-    <div class="field"><label for="f-vrate">VAT / IVA Rate (%)</label><input id="f-vrate" name="vatRatePct" type="number" step="0.5" min="0" max="35" value="${Number(params.vatRatePct) || 23}" /></div>
-    <div class="field"><label for="f-vmode">Mode</label><select id="f-vmode" name="mode"><option value="add" ${params.mode !== "remove" ? "selected" : ""}>Add VAT (Net → Gross)</option><option value="remove" ${params.mode === "remove" ? "selected" : ""}>Remove VAT (Gross → Net)</option></select></div>
-    <div class="field"><label for="f-vcost">Internal Unit Cost (€)</label><input id="f-vcost" name="unitCost" type="number" step="25" min="0" value="${Number(params.unitCost) || 450}" /></div>
+    ${sliderField("f-vamt", "amount", t.lbl_amount, Number(params.amount) || 1000, 10, 50000, 50)}
+    ${sliderField("f-vrate", "vatRatePct", t.lbl_vat_rate, Number(params.vatRatePct) || 23, 0, 30, 0.5)}
+    <div class="field"><label for="f-vmode">${escapeHtml(t.lbl_vat_mode)}</label><select id="f-vmode" name="mode"><option value="add" ${params.mode !== "remove" ? "selected" : ""}>${escapeHtml(t.lbl_vat_add)}</option><option value="remove" ${params.mode === "remove" ? "selected" : ""}>${escapeHtml(t.lbl_vat_rem)}</option></select></div>
+    ${sliderField("f-vcost", "unitCost", t.lbl_unit_cost, Number(params.unitCost) || 450, 0, 30000, 25)}
   `;
 }
 
@@ -359,7 +179,7 @@ export function renderCalculatorPageBody(args: {
   const homeUrl = `${localePrefix(args.locale, base)}/`;
   const hubUrl = `${localePrefix(args.locale, base)}/${tool.slugs[args.locale]}/`;
 
-  const initial = renderInitialResultsHtml(args.toolId, args.params, args.locale);
+  const initial = renderCalculatorOutput(args.toolId, args.params, args.locale, base);
   const ai = buildInstantAiStrategy(args.toolId, args.params, args.locale);
 
   return `
@@ -388,11 +208,13 @@ export function renderCalculatorPageBody(args: {
             <button type="button" class="btn btn-outline btn-sm" data-export-csv="1">⬇ ${escapeHtml(t.export_csv)}</button>
             <button type="button" class="btn btn-outline btn-sm" data-print-pdf="1">🖨 ${escapeHtml(t.print_pdf)}</button>
             <button type="button" class="btn btn-outline btn-sm" data-copy-scenario="1">🔗 ${escapeHtml(t.copy_link)}</button>
+            <a class="btn btn-outline btn-sm" target="_blank" rel="noopener" data-share-wa="1" href="https://wa.me/?text=${encodeURIComponent(initial.shareSummary + " — " + args.cfg.siteUrl)}">💬 ${escapeHtml(t.share_wa)}</a>
+            <button type="button" class="btn btn-outline btn-sm" data-copy-embed="1">&lt;/&gt; ${escapeHtml(t.embed_btn)}</button>
           </div>
 
           ${
             initial.chartSvg
-              ? `<div class="chart-wrap"><div class="chart-title"><span>Visual Projection</span></div><div data-calc-chart="1">${initial.chartSvg}</div></div>`
+              ? `<div class="chart-wrap"><div class="chart-title"><span>${escapeHtml(t.visual_projection)}</span></div><div data-calc-chart="1">${initial.chartSvg}</div></div>`
               : `<div class="chart-wrap" style="display:none"><div data-calc-chart="1"></div></div>`
           }
 
@@ -402,7 +224,7 @@ export function renderCalculatorPageBody(args: {
               : `<div class="table-wrap" style="display:none" data-calc-table="1"></div>`
           }
 
-          <!-- AI Financial Strategy Optimizer -->
+          <!-- Quantitative Financial Strategy Optimizer -->
           <div class="ai-box" data-ai-box="1">
             <div class="ai-header">
               <span class="ai-badge">✨ ${escapeHtml(t.ai_title)}</span>
@@ -426,6 +248,12 @@ export function renderCalculatorPageBody(args: {
               <span>${escapeHtml(ai.disclaimer)}</span>
             </div>
           </div>
+
+          <!-- Cross-Tool Next-Step Journey (Multiplies Pages/Session & Ad Impressions) -->
+          <div class="journey-strip no-print">
+            <div class="journey-title">${escapeHtml(t.next_steps_title)}</div>
+            <div class="journey-list" data-next-links="1">${initial.nextLinksHtml}</div>
+          </div>
         </section>
 
         ${renderAdSlot("mid", args.locale, args.cfg)}
@@ -437,7 +265,7 @@ export function renderCalculatorPageBody(args: {
                 <h2 class="section-title" style="font-size:1.15rem;margin-bottom:8px">${escapeHtml(t.related_scenarios)}</h2>
                 <div class="pill-list">
                   ${args.relatedScenarios
-                    .slice(0, 14)
+                    .slice(0, 16)
                     .map(
                       (sc) =>
                         `<a class="pill-link" href="${base}${sc.path}/">${escapeHtml(sc.h1.replace(/\(2026\)/g, "").trim())}</a>`

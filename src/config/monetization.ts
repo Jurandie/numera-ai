@@ -7,7 +7,11 @@ export type ToolCategory =
   | "freelance"
   | "loan"
   | "rent-vs-buy"
-  | "vat";
+  | "vat"
+  | "dividends"
+  | "inflation"
+  | "savings-goal"
+  | "offer-compare";
 
 export interface AffiliateOffer {
   id: string;
@@ -103,28 +107,27 @@ export function getMonetizationConfig(): SiteMonetizationConfig {
     affiliates: [
       {
         id: "etf-brokers",
-        categories: ["compound", "fire"],
+        categories: ["compound", "fire", "dividends", "inflation", "savings-goal"],
         badge: {
-          en: "Partner Comparison · Investing",
-          pt: "Parceiro Recomendado · Investimento",
-          es: "Socio Recomendado · Inversión",
+          en: "Partner Comparison · Investing & ETFs",
+          pt: "Parceiro Recomendado · Investimento & ETFs",
+          es: "Socio Recomendado · Inversión y ETFs",
         },
         title: {
-          en: "Compare 0% Commission Global ETF & Index Brokers (EU / US / UK)",
-          pt: "Compare Corretoras Reguladas na UE para ETFs Globais sem Comissões",
-          es: "Compara Brókeres Regulados en la UE para ETFs Globales sin Comisiones",
+          en: "Compare 0% Commission Global ETF & Dividend Brokers (EU / US / UK)",
+          pt: "Compare Corretoras Reguladas na UE para ETFs Globais e Dividendos",
+          es: "Compara Brókeres Regulados en la UE para ETFs y Dividendos",
         },
         description: {
-          en: "Reducing investment fees from 1.5% to 0.15% can preserve tens of thousands in compound returns over 20 years.",
-          pt: "Reduzir comissões de 1,5% para 0,15% pode preservar dezenas de milhares de euros em juros compostos ao longo de 20 anos.",
-          es: "Reducir comisiones del 1,5% al 0,15% puede ahorrar decenas de miles de euros en interés compuesto a 20 años.",
+          en: "Reducing investment fees from 1.5% to 0.15% preserves tens of thousands in compound wealth over 20 years.",
+          pt: "Reduzir comissões de 1,5% para 0,15% preserva dezenas de milhares de euros em juros compostos em 20 anos.",
+          es: "Reducir comisiones del 1,5% al 0,15% ahorra decenas de miles de euros en interés compuesto a 20 años.",
         },
         cta: {
-          en: "Compare Regulated Brokers →",
+          en: "Compare Low-Fee Brokers →",
           pt: "Comparar Corretoras UE →",
           es: "Comparar Brókeres UE →",
         },
-        // Replace with your live Awin / TradeDoubler / FinanceAds / PartnerStack affiliate URL
         url: `${basePath}/guides/best-low-fee-etf-brokers-2026/`,
         payoutNote: "Finance Affiliate CPA: €35 – €120 / funded account",
       },
@@ -142,7 +145,7 @@ export function getMonetizationConfig(): SiteMonetizationConfig {
           es: "Compara Tipos Fijos vs. Variables en los Principales Bancos",
         },
         description: {
-          en: "Even a 0.35% lower interest rate on a €250,000 mortgage saves over €17,000 in total interest.",
+          en: "Even a 0.35% lower interest rate on a €250,000 mortgage saves over €17,000 in lifetime interest.",
           pt: "Baixar apenas 0,35% na taxa de juro num crédito de 250.000 € poupa mais de 17.000 € em juros totais.",
           es: "Reducir solo un 0,35% el tipo de interés en una hipoteca de 250.000 € ahorra más de 17.000 € en intereses.",
         },
@@ -156,21 +159,21 @@ export function getMonetizationConfig(): SiteMonetizationConfig {
       },
       {
         id: "multi-currency-bank",
-        categories: ["salary", "freelance", "vat"],
+        categories: ["salary", "freelance", "vat", "offer-compare"],
         badge: {
           en: "Partner Comparison · Cross-Border Banking",
-          pt: "Parceiro · Contas Multimoeda & Freelancers",
-          es: "Socio · Cuentas Multidivisa y Autónomos",
+          pt: "Parceiro · Contas Multimoeda & Remotos",
+          es: "Socio · Cuentas Multidivisa y Remotos",
         },
         title: {
-          en: "Save on FX Fees & International Invoices with Multi-Currency Accounts",
-          pt: "Receba em EUR, USD e GBP sem Comissões Ocultas de Câmbio",
-          es: "Cobra en EUR, USD y GBP sin Comisiones Ocultas de Cambio",
+          en: "Save on FX Fees & International Salaries with Multi-Currency Accounts",
+          pt: "Receba Salários em EUR, USD, CHF e GBP sem Comissões Ocultas",
+          es: "Cobra en EUR, USD, CHF y GBP sin Comisiones Ocultas de Cambio",
         },
         description: {
-          en: "Ideal for remote workers, expats, and European freelancers billing international clients in EUR, USD, or GBP.",
-          pt: "Ideal para trabalhadores remotos, emigrantes e freelancers europeus que faturam clientes internacionais.",
-          es: "Ideal para trabajadores remotos y autónomos que facturan a clientes internacionales en varias divisas.",
+          en: "Built for remote employees, expats, and freelancers working across Europe, US, UK, and Switzerland.",
+          pt: "Ideal para trabalhadores remotos, emigrantes e freelancers que faturam ou recebem em várias moedas.",
+          es: "Ideal para trabajadores remotos, expatriados y autónomos con ingresos internacionales.",
         },
         cta: {
           en: "Explore Cross-Border Accounts →",
@@ -178,7 +181,7 @@ export function getMonetizationConfig(): SiteMonetizationConfig {
           es: "Explorar Cuentas Internacionales →",
         },
         url: `${basePath}/guides/european-salary-tax-comparison-2026/`,
-        payoutNote: "Fintech / Wise / Revolut Business Affiliate: €15 – €60 / account",
+        payoutNote: "Fintech / Wise / Revolut Affiliate: €15 – €60 / account",
       },
     ],
   };

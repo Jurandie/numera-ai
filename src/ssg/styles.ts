@@ -23,9 +23,10 @@ export const SITE_CSS = `
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: clip; }
 body {
   margin: 0;
+  overflow-x: clip;
   font-family: var(--font-sans);
   background: var(--bg);
   color: var(--ink);
@@ -152,9 +153,11 @@ img { max-width: 100%; }
 }
 .ad-frame-wrap {
   max-width: 100%;
+  width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   display: flex;
-  justify-content: center;
+  justify-content: safe center;
   align-items: center;
 }
 .ad-native-wrap {
@@ -333,6 +336,124 @@ body.pro-ad-free .ad-slot { display: none !important; }
   outline: none;
   border-color: var(--emerald);
   box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.14);
+}
+
+.field input[type="range"] {
+  padding: 0;
+  margin-top: 6px;
+  border: none;
+  box-shadow: none;
+  accent-color: var(--emerald);
+  cursor: pointer;
+  height: 6px;
+}
+.chart-legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  color: #475569;
+  margin-top: 8px;
+}
+
+/* Cross-Tool Journey Strip (Multiplies Pages/Session) */
+.journey-strip {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+.journey-title {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--navy);
+  margin: 0 0 10px;
+}
+.journey-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.journey-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 13px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--navy);
+  transition: all 0.15s ease;
+}
+.journey-link:hover {
+  background: var(--navy);
+  color: #fff;
+  border-color: var(--navy);
+}
+
+/* Instant Global Search */
+.search-box-wrap {
+  max-width: 620px;
+  margin: 22px auto 0;
+  position: relative;
+  text-align: left;
+}
+.search-input {
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 14px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  font-size: 0.92rem;
+  font-family: inherit;
+  box-shadow: var(--shadow);
+}
+.search-input:focus {
+  outline: none;
+  border-color: var(--emerald);
+  box-shadow: 0 0 0 4px rgba(4, 120, 87, 0.14);
+}
+.search-results {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
+  z-index: 60;
+  max-height: 320px;
+  overflow-y: auto;
+  display: none;
+}
+.search-results.open { display: block; }
+.search-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+.search-item:last-child { border-bottom: none; }
+.search-item:hover { background: var(--emerald-bg); color: var(--emerald); }
+.search-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--ink-muted);
+  flex-shrink: 0;
 }
 
 /* Result KPI Strip */
@@ -589,12 +710,34 @@ table.data-table tr:last-child td { border-bottom: none; }
   box-shadow: 0 24px 60px rgba(0,0,0,0.28);
 }
 
+.mobile-nav {
+  display: none;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  gap: 8px;
+  padding: 8px 20px;
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.mobile-nav a {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
 /* Responsive */
 @media (max-width: 960px) {
   .page-grid { grid-template-columns: 1fr; }
   .sidebar { position: static; }
   .footer-grid { grid-template-columns: 1fr; }
   .nav-links { display: none; }
+  .mobile-nav { display: flex; }
 }
 
 @media print {

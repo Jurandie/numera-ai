@@ -1,28 +1,35 @@
 /**
- * IndexNow Instant Search Engine Notifier (Bing, Yandex, Seznam, Naver)
- * Automatically submits all URLs from dist/sitemap.xml after every production deploy.
+ * IndexNow Instant Search Engine Notifier (Bing, DuckDuckGo, Yahoo, Yandex, Seznam)
+ * Reads all segmented sitemaps (sitemap-en.xml, sitemap-pt.xml, sitemap-es.xml) and submits every live URL.
  */
 import fs from "node:fs";
 import path from "node:path";
 
 const SITE_URL = (process.env.SITE_URL || "https://jurandie.github.io/numera-ai").replace(/\/+$/, "");
 const INDEXNOW_KEY = (process.env.INDEXNOW_KEY || "numeraai2026indexnowkey").trim();
-const sitemapPath = path.resolve(process.cwd(), "dist", "sitemap.xml");
+const distDir = path.resolve(process.cwd(), "dist");
 
-if (!fs.existsSync(sitemapPath)) {
-  console.error("dist/sitemap.xml not found. Run npm run build first.");
+const urls = [];
+for (const fn of ["sitemap-en.xml", "sitemap-pt.xml", "sitemap-es.xml"]) {
+  const p = path.join(distDir, fn);
+  if (!fs.existsSync(p)) continue;
+  const xml = fs.readFileSync(p, "utf-8");
+  for (const m of xml.matchAll(/<loc>(.*?)<\/loc>/g)) {
+    urls.push(m[1]);
+  }
+}
+
+if (urls.length === 0) {
+  console.error("No URLs found in dist/sitemap-*.xml. Run npm run build first.");
   process.exit(1);
 }
 
-const xml = fs.readFileSync(sitemapPath, "utf-8");
-const urls = Array.from(xml.matchAll(/<loc>(.*?)<\/loc>/g)).map((m) => m[1]);
 const host = new URL(SITE_URL).host;
-
 const payload = {
   host,
   key: INDEXNOW_KEY,
   keyLocation: `${SITE_URL}/${INDEXNOW_KEY}.txt`,
-  urlList: urls.slice(0, 500),
+  urlList: urls.slice(0, 1000),
 };
 
 try {
@@ -31,7 +38,8 @@ try {
     headers: { "Content-Type": "application/json; charset=utf-8" },
     body: JSON.stringify(payload),
   });
-  console.log(`📡 IndexNow ping for ${payload.urlList.length} URLs → HTTP ${res.status}`);
+  const body = await res.text();
+  console.log(`📡 IndexNow pinged ${payload.urlList.length} live URLs → HTTP ${res.status} ${body.slice(0, 120)}`);
 } catch (err) {
   console.warn("IndexNow ping warning:", err.message);
 }
