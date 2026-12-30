@@ -229,14 +229,16 @@ function hydrateCalculator(section: HTMLElement): void {
       }
       if (tableWrap) {
         tableWrap.style.display = "block";
+        const pct = (v: number) =>
+          res.grossAnnual > 0 ? `${((v / res.grossAnnual) * 100).toFixed(1)}%` : "0.0%";
         tableWrap.innerHTML = `
-          <table class="data-table"><thead><tr><th>Component</th><th>Annual</th><th>Per Payment (${res.paymentsPerYear}×)</th></tr></thead>
+          <table class="data-table"><thead><tr><th>Component</th><th>Annual</th><th>Per Payment (${res.paymentsPerYear}×)</th><th>% of Gross</th></tr></thead>
           <tbody>
-            <tr><td>Gross Salary</td><td>${formatMoneyExact(res.grossAnnual, res.symbol, locale)}</td><td>${formatMoneyExact(res.grossAnnual / res.paymentsPerYear, res.symbol, locale)}</td></tr>
-            <tr><td>Pre-Tax Pension</td><td>-${formatMoneyExact(res.pensionContribution, res.symbol, locale)}</td><td>-${formatMoneyExact(res.pensionContribution / res.paymentsPerYear, res.symbol, locale)}</td></tr>
-            <tr><td>Income Tax</td><td>-${formatMoneyExact(res.incomeTax, res.symbol, locale)}</td><td>-${formatMoneyExact(res.incomeTax / res.paymentsPerYear, res.symbol, locale)}</td></tr>
-            <tr><td>Social Security</td><td>-${formatMoneyExact(res.socialSecurity, res.symbol, locale)}</td><td>-${formatMoneyExact(res.socialSecurity / res.paymentsPerYear, res.symbol, locale)}</td></tr>
-            <tr><td><strong>Net Take-Home</strong></td><td><strong>${formatMoneyExact(res.netAnnual, res.symbol, locale)}</strong></td><td><strong>${formatMoneyExact(res.netMonthly, res.symbol, locale)}</strong></td></tr>
+            <tr><td>Gross Salary</td><td>${formatMoneyExact(res.grossAnnual, res.symbol, locale)}</td><td>${formatMoneyExact(res.grossAnnual / res.paymentsPerYear, res.symbol, locale)}</td><td>100.0%</td></tr>
+            <tr><td>Pre-Tax Pension</td><td>-${formatMoneyExact(res.pensionContribution, res.symbol, locale)}</td><td>-${formatMoneyExact(res.pensionContribution / res.paymentsPerYear, res.symbol, locale)}</td><td>${pct(res.pensionContribution)}</td></tr>
+            <tr><td>Income Tax</td><td>-${formatMoneyExact(res.incomeTax, res.symbol, locale)}</td><td>-${formatMoneyExact(res.incomeTax / res.paymentsPerYear, res.symbol, locale)}</td><td>${pct(res.incomeTax)}</td></tr>
+            <tr><td>Social Security</td><td>-${formatMoneyExact(res.socialSecurity, res.symbol, locale)}</td><td>-${formatMoneyExact(res.socialSecurity / res.paymentsPerYear, res.symbol, locale)}</td><td>${pct(res.socialSecurity)}</td></tr>
+            <tr><td><strong>Net Take-Home</strong></td><td><strong>${formatMoneyExact(res.netAnnual, res.symbol, locale)}</strong></td><td><strong>${formatMoneyExact(res.netMonthly, res.symbol, locale)}</strong></td><td><strong>${res.takeHomePct}%</strong></td></tr>
           </tbody></table>`;
       }
       latestCsvRows = [

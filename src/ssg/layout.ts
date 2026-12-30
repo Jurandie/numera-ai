@@ -156,11 +156,11 @@ export function renderLayout(p: PageShellParams): string {
           <div class="footer-col">
             <h4>${escapeHtml(t.nav_calculators)}</h4>
             <ul>
-              <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "salario-liquido" : p.locale === "es" ? "salario-neto" : "salary-after-tax"}/">Salary After Tax (10 Countries)</a></li>
-              <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "credito-habitacao" : p.locale === "es" ? "calculadora-hipoteca" : "mortgage-calculator"}/">Mortgage & Euribor Stress Test</a></li>
-              <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "juros-compostos" : p.locale === "es" ? "interes-compuesto" : "compound-interest"}/">Compound Interest & Inflation</a></li>
-              <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "reforma-fire" : p.locale === "es" ? "retiro-fire" : "fire-retirement"}/">FIRE Early Retirement</a></li>
-              <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "tarifa-freelancer" : p.locale === "es" ? "tarifa-autonomo" : "freelance-rate"}/">Freelance Hourly Rate</a></li>
+              <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "salario-liquido" : p.locale === "es" ? "salario-neto" : "salary-after-tax"}/">${p.locale === "pt" ? "Salário Líquido (10 Países)" : p.locale === "es" ? "Salario Neto (10 Países)" : "Salary After Tax (10 Countries)"}</a></li>
+              <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "credito-habitacao" : p.locale === "es" ? "calculadora-hipoteca" : "mortgage-calculator"}/">${p.locale === "pt" ? "Crédito Habitação & Euribor" : p.locale === "es" ? "Hipoteca y Estrés Euríbor" : "Mortgage & Euribor Stress Test"}</a></li>
+              <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "juros-compostos" : p.locale === "es" ? "interes-compuesto" : "compound-interest"}/">${p.locale === "pt" ? "Juros Compostos & Inflação" : p.locale === "es" ? "Interés Compuesto e Inflación" : "Compound Interest & Inflation"}</a></li>
+              <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "reforma-fire" : p.locale === "es" ? "retiro-fire" : "fire-retirement"}/">${p.locale === "pt" ? "Reforma Antecipada FIRE" : p.locale === "es" ? "Retiro Anticipado FIRE" : "FIRE Early Retirement"}</a></li>
+              <li><a href="${localePrefix(p.locale, base)}/${p.locale === "pt" ? "tarifa-freelancer" : p.locale === "es" ? "tarifa-autonomo" : "freelance-rate"}/">${p.locale === "pt" ? "Tarifa Freelancer / Hora" : p.locale === "es" ? "Tarifa Autónomo / Hora" : "Freelance Hourly Rate"}</a></li>
             </ul>
           </div>
           <div class="footer-col">
