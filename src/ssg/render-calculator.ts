@@ -229,7 +229,7 @@ export function renderCalculatorPageBody(args: {
             <div class="ai-header">
               <span class="ai-badge">✨ ${escapeHtml(t.ai_title)}</span>
               <div style="display:flex;align-items:center;gap:8px">
-                <span class="ai-score" data-ai-score="1">Score: ${ai.score}/100</span>
+                <span class="ai-score" data-ai-score="1">${args.locale === "pt" ? "Pontuação" : args.locale === "es" ? "Puntuación" : "Score"}: ${ai.score}/100</span>
                 <button type="button" class="btn btn-primary btn-sm no-print" data-run-ai="1">${escapeHtml(t.ai_btn)}</button>
               </div>
             </div>

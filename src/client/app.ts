@@ -272,15 +272,23 @@ function hydrateCalculator(section: HTMLElement): void {
       const syncedRange = form.querySelector<HTMLInputElement>(
         `input[type='range'][data-sync-target='${el.id}']`
       );
-      if (syncedRange) syncedRange.value = value;
+      if (syncedRange) {
+        const numVal = Number(value);
+        const st = Number(syncedRange.step) || 1;
+        if (!Number.isNaN(numVal) && st > 1 && Math.abs(numVal % st) > 1e-6) {
+          syncedRange.step = "1";
+        }
+        syncedRange.value = value;
+      }
     }
   });
 
   let latestCsvRows: string[][] = [];
 
   const renderStrategy = (plan: AiActionPlan) => {
+    const t = CLIENT_UI[locale] ?? CLIENT_UI.en;
     if (aiHeadline) aiHeadline.textContent = plan.headline;
-    if (aiScore) aiScore.textContent = `Score: ${plan.score}/100`;
+    if (aiScore) aiScore.textContent = `${t.score_lbl}: ${plan.score}/100`;
     if (aiBullets) {
       aiBullets.innerHTML = plan.bullets.map((b) => `<li>${esc(b)}</li>`).join("");
     }

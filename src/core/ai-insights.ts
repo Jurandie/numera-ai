@@ -1,4 +1,5 @@
 import type { Locale, ToolCategory } from "../config/monetization.js";
+import { formatMoney } from "./client-ui.js";
 import {
   calculateCompoundInterest,
   calculateDividends,
@@ -24,15 +25,12 @@ export interface AiActionPlan {
   source: "local-engine";
 }
 
-function fmtNum(val: number, symbol = "€"): string {
-  return `${symbol}${Math.round(val).toLocaleString("en-US")}`;
-}
-
 export function buildInstantAiStrategy(
   category: ToolCategory,
   params: Record<string, unknown>,
   locale: Locale
 ): AiActionPlan {
+  const fmtNum = (val: number, symbol = "€") => formatMoney(val, symbol, locale);
   const disclaimer =
     locale === "pt"
       ? "Análise educativa baseada nos valores inseridos. Não substitui aconselhamento fiscal ou financeiro certificado."
@@ -54,7 +52,8 @@ export function buildInstantAiStrategy(
       pensionPct: Math.min(15, (Number(params.pensionPct) || 0) + 5),
     });
     const taxSaved = Math.max(0, Math.round(res.incomeTax - withPension.incomeTax));
-    const invest20Pct = Math.round(res.netMonthly * 0.2);
+    const monthlyAvg = res.netAnnual / 12;
+    const invest20Pct = Math.round(monthlyAvg * 0.2);
 
     return {
       headline:
@@ -69,18 +68,18 @@ export function buildInstantAiStrategy(
           ? [
               `A sua taxa marginal é ${res.marginalRatePct}%. Alocar +5% a um plano de reforma/PPR dedutível reduz o imposto anual em ~${fmtNum(taxSaved, res.symbol)}.`,
               `Regra 50/30/20: investir 20% do líquido (${fmtNum(invest20Pct, res.symbol)}/mês) a 7%/ano gera ~${fmtNum(invest20Pct * 520, res.symbol)} em 20 anos.`,
-              `Mantenha a habitação abaixo de 30% do líquido mensal (${fmtNum(res.netMonthly * 0.3, res.symbol)}/mês) para acelerar a acumulação de património.`,
+              `Mantenha a habitação abaixo de 30% do líquido mensal (${fmtNum(monthlyAvg * 0.3, res.symbol)}/mês) para acelerar a acumulação de património.`,
             ]
           : locale === "es"
             ? [
                 `Tu tipo marginal es del ${res.marginalRatePct}%. Aportar +5% deducible a jubilación ahorra ~${fmtNum(taxSaved, res.symbol)}/año en impuestos.`,
                 `Regla 50/30/20: invertir el 20% neto (${fmtNum(invest20Pct, res.symbol)}/mes) al 7% supera ${fmtNum(invest20Pct * 520, res.symbol)} en 20 años.`,
-                `Mantén tu vivienda por debajo del 30% neto (${fmtNum(res.netMonthly * 0.3, res.symbol)}/mes) para conservar alta tasa de ahorro.`,
+                `Mantén tu vivienda por debajo del 30% neto (${fmtNum(monthlyAvg * 0.3, res.symbol)}/mes) para conservar alta tasa de ahorro.`,
               ]
             : [
                 `Your marginal bracket is ${res.marginalRatePct}%. Directing +5% into pre-tax retirement trims annual tax by ~${fmtNum(taxSaved, res.symbol)}.`,
                 `50/30/20 benchmark: investing 20% of net pay (${fmtNum(invest20Pct, res.symbol)}/mo) at 7% compounds to ~${fmtNum(invest20Pct * 520, res.symbol)} over 20 years.`,
-                `Keep fixed housing below 30% of net monthly income (${fmtNum(res.netMonthly * 0.3, res.symbol)}/mo) to maximize wealth velocity.`,
+                `Keep fixed housing below 30% of net monthly income (${fmtNum(monthlyAvg * 0.3, res.symbol)}/mo) to maximize wealth velocity.`,
               ],
       disclaimer,
       source: "local-engine",

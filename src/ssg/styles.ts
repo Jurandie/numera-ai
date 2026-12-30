@@ -297,6 +297,10 @@ body.pro-ad-free .ad-slot { display: none !important; }
   align-items: start;
   padding-bottom: 48px;
 }
+.main-col, .sidebar, .card, .table-wrap, .ad-slot, .ad-native-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
 .sidebar { position: sticky; top: 82px; display: flex; flex-direction: column; gap: 18px; }
 
 .page-h1 {
@@ -710,16 +714,22 @@ table.data-table tr:last-child td { border-bottom: none; }
   box-shadow: 0 24px 60px rgba(0,0,0,0.28);
 }
 
+.pro-label-short { display: none; }
+.btn-pro { white-space: nowrap; flex-shrink: 0; }
+
 .mobile-nav {
   display: none;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   gap: 8px;
-  padding: 8px 20px;
+  padding: 8px 16px;
   background: #fff;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
+.mobile-nav::-webkit-scrollbar { display: none; }
 .mobile-nav a {
   display: inline-block;
   padding: 5px 12px;
@@ -733,11 +743,34 @@ table.data-table tr:last-child td { border-bottom: none; }
 
 /* Responsive */
 @media (max-width: 960px) {
-  .page-grid { grid-template-columns: 1fr; }
+  .page-grid { grid-template-columns: minmax(0, 1fr); }
   .sidebar { position: static; }
-  .footer-grid { grid-template-columns: 1fr; }
+  .footer-grid { grid-template-columns: minmax(0, 1fr); }
   .nav-links { display: none; }
   .mobile-nav { display: flex; }
+}
+
+@media (max-width: 768px) {
+  .ad-slot-top { min-height: 68px; padding: 6px; }
+  .ad-slot-top .ad-frame-wrap { overflow: hidden; zoom: 0.68; }
+}
+
+@media (max-width: 560px) {
+  .container { padding: 0 14px; }
+  .card { padding: 16px; }
+  .header-inner { gap: 8px; }
+  .brand { font-size: 1.02rem; gap: 7px; }
+  .brand-mark { width: 30px; height: 30px; font-size: 0.82rem; }
+  .header-actions { gap: 6px; }
+  .pro-label-full { display: none; }
+  .pro-label-short { display: inline; }
+  .btn-pro { padding: 6px 10px; font-size: 0.76rem; }
+  .calc-grid { grid-template-columns: minmax(0, 1fr); }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpi { padding: 12px; }
+  .kpi-value { font-size: 1.15rem; }
+  .ad-slot-top { min-height: 54px; }
+  .ad-slot-top .ad-frame-wrap { zoom: 0.46; }
 }
 
 @media print {

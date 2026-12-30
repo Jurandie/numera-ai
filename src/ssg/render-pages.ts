@@ -120,10 +120,18 @@ export function renderHtmlSitemapBody(
         ? "Mapa Completo del Sitio — Todas las Calculadoras y Escenarios"
         : "Complete Directory — All Calculators, Countries & Scenarios";
 
+  const scCount = scenarios.filter((s) => s.locale === locale).length;
+  const introSub =
+    locale === "pt"
+      ? `${TOOLS.length} calculadoras · ${scCount} cenários pré-calculados · ${localGuides.length} guias`
+      : locale === "es"
+        ? `${TOOLS.length} calculadoras · ${scCount} escenarios precalculados · ${localGuides.length} guías`
+        : `${TOOLS.length} calculators · ${scCount} pre-calculated scenarios · ${localGuides.length} guides`;
+
   return `
   <div class="container section">
     <h1 class="page-h1">${escapeHtml(title)}</h1>
-    <p class="page-intro">${TOOLS.length} calculators · ${scenarios.filter((s) => s.locale === locale).length} pre-calculated scenarios · ${localGuides.length} guides</p>
+    <p class="page-intro">${escapeHtml(introSub)}</p>
 
     <div style="display:grid;gap:20px">
       ${TOOLS.map((tool) => {

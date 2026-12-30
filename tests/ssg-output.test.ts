@@ -49,14 +49,27 @@ describe("NumeraAI v2.0 Programmatic SEO Static Site Audit", () => {
     expect(ptSalary).toContain("Salário Bruto Anual");
     expect(ptSalary).toContain("Líquido Mensal");
     expect(ptSalary).toContain("Segurança Social");
+    expect(ptSalary).toContain("Pontuação:");
     expect(ptSalary).not.toContain("Gross Annual Salary");
+    expect(ptSalary).not.toContain("Score:");
     expect(ptSalary).not.toContain("Gemini 4");
+    expect(ptSalary).toContain("pro-label-short");
     expect(ptSalary).toContain('data-next-links="1"');
     expect(ptSalary).toContain('type="range"');
     expect(ptSalary).toContain('"@type":"BreadcrumbList"');
     expect(ptSalary).toContain("27a61c2470e801e8fa309cd60ac8f88f");
     expect(ptSalary).toContain("381ff532a1a931e91bf8a05ae642f812");
     expect(ptSalary).toContain("container-16f67c2cc43044a097d7d52e623aed1b");
+
+    // PT HTML sitemap subtitle must be 100% Portuguese
+    const ptSitemap = fs.readFileSync(path.join(tmpOut, "pt", "mapa-do-site", "index.html"), "utf-8");
+    expect(ptSitemap).toContain("12 calculadoras ·");
+    expect(ptSitemap).not.toContain("pre-calculated scenarios");
+
+    // Mobile CSS anti-overflow check
+    const css = fs.readFileSync(path.join(tmpOut, "assets", "styles.css"), "utf-8");
+    expect(css).toContain("grid-template-columns: minmax(0, 1fr)");
+    expect(css).toContain(".pro-label-short");
 
     // Check new flagship calculators exist in production output
     expect(fs.existsSync(path.join(tmpOut, "compare", "portugal-40k-vs-switzerland-110k", "index.html"))).toBe(true);

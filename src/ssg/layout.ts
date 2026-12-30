@@ -171,7 +171,7 @@ export function renderLayout(p: PageShellParams): string {
             <a href="${altPt}" class="${p.locale === "pt" ? "active" : ""}">PT</a>
             <a href="${altEs}" class="${p.locale === "es" ? "active" : ""}">ES</a>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" data-open-pro="1">✨ ${escapeHtml(t.nav_pro)}</button>
+          <button type="button" class="btn btn-primary btn-sm btn-pro" data-open-pro="1">✨ <span class="pro-label-full">${escapeHtml(t.nav_pro)}</span><span class="pro-label-short">Pro</span></button>
         </div>
       </div>
     </header>

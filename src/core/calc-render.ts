@@ -261,7 +261,7 @@ export function renderCalculatorOutput(
         kpi(t.kpi_fut_val, fm(res.finalBalance), `${res.interestSharePct}% ${t.kpi_comp_int}`, "primary") +
         kpi(t.kpi_comp_int, `+${fm(res.totalInterestEarned)}`, `${t.tbl_contrib}: ${fm(res.totalContributed)}`, "emerald") +
         kpi(t.kpi_real_val, fm(res.inflationAdjustedBalance), t.tbl_real) +
-        kpi(t.kpi_after_tax, fm(res.afterTaxBalance), "Net"),
+        kpi(t.kpi_after_tax, fm(res.afterTaxBalance), t.net_word),
       chartSvg: `<svg viewBox="0 0 600 145" width="100%" height="145" role="img">${bars}</svg><div class="chart-legend"><span><strong style="color:#0b1f3a">■</strong> ${t.tbl_contrib}</span><span><strong style="color:#047857">■</strong> ${t.kpi_comp_int}</span></div>`,
       tableHtml: mkTable(
         [t.tbl_year, t.tbl_contrib, t.kpi_comp_int, t.tbl_nominal, t.tbl_real],
@@ -491,7 +491,7 @@ export function renderCalculatorOutput(
   return {
     kpiHtml:
       kpi(t.kpi_gross_vat, fme(res.grossAmount), `VAT/IVA: ${fme(res.vatAmount)}`, "primary") +
-      kpi(t.kpi_net_vat, fme(res.netAmount), "Net") +
+      kpi(t.kpi_net_vat, fme(res.netAmount), t.net_word) +
       kpi(t.kpi_margin, `${res.grossMarginPct}%`, `${fme(res.grossProfit)} · Markup ${res.markupPct}%`, "emerald"),
     chartSvg: stackedBar([[cW, "#64748b"], [pW, "#047857"], [Math.max(0, 600 - cW - pW), "#d97706"]], 24),
     tableHtml: "",
