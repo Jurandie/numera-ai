@@ -83,6 +83,7 @@ export interface PageShellParams {
   bodyHtml: string;
   cfg: SiteMonetizationConfig;
   showTopAd?: boolean;
+  assetVersion?: string;
 }
 
 export function renderLayout(p: PageShellParams): string {
@@ -147,7 +148,7 @@ export function renderLayout(p: PageShellParams): string {
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="${base}/assets/styles.css" />
+    <link rel="stylesheet" href="${base}/assets/styles.css${p.assetVersion ? `?v=${p.assetVersion}` : ""}" />
     ${ldScripts}
   </head>
   <body>
@@ -280,7 +281,7 @@ export function renderLayout(p: PageShellParams): string {
     </div>
 
     <script>window.__NUMERA_CFG__ = ${runtimeCfg};</script>
-    <script src="${base}/assets/app.js" defer></script>
+    <script src="${base}/assets/app.js${p.assetVersion ? `?v=${p.assetVersion}` : ""}" defer></script>
   </body>
 </html>`;
 }

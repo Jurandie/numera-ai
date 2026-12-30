@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import * as esbuild from "esbuild";
@@ -58,7 +59,8 @@ export async function buildStaticSite(customOutDir?: string): Promise<BuildRepor
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(path.join(outDir, "assets"), { recursive: true });
 
-  fs.writeFileSync(path.join(outDir, "assets", "styles.css"), SITE_CSS.trim() + "\n", "utf-8");
+  const cssContent = SITE_CSS.trim() + "\n";
+  fs.writeFileSync(path.join(outDir, "assets", "styles.css"), cssContent, "utf-8");
 
   await esbuild.build({
     entryPoints: [path.resolve(process.cwd(), "src", "client", "app.ts")],
@@ -68,6 +70,16 @@ export async function buildStaticSite(customOutDir?: string): Promise<BuildRepor
     target: ["es2020"],
     outfile: path.join(outDir, "assets", "app.js"),
   });
+
+  const jsContent = fs.readFileSync(path.join(outDir, "assets", "app.js"));
+  const assetVersion = crypto
+    .createHash("sha256")
+    .update(cssContent)
+    .update(jsContent)
+    .digest("hex")
+    .slice(0, 8);
+  const renderPageLayout = (opts: Parameters<typeof renderLayout>[0]) =>
+    renderLayout({ ...opts, assetVersion });
 
   const scenarios = generateAllPseoScenarios();
   const guides = getAllGuides();
@@ -102,7 +114,7 @@ export async function buildStaticSite(customOutDir?: string): Promise<BuildRepor
       es: "12 simuladores financieros y fiscales en 14 países (España, Suiza, EE.UU., Alemania y UE) con gráficos interactivos y exportación CSV/PDF.",
     };
 
-    const html = renderLayout({
+    const html = renderPageLayout({
       locale,
       title: titles[locale],
       description: descs[locale],
@@ -184,7 +196,7 @@ export async function buildStaticSite(customOutDir?: string): Promise<BuildRepor
 
       searchIndex.push({ t: tool.names[locale], u: rel, l: locale, k: "Calculator" });
 
-      const html = renderLayout({
+      const html = renderPageLayout({
         locale,
         title: tool.seoTitle[locale],
         description: tool.seoDesc[locale],
@@ -246,7 +258,7 @@ export async function buildStaticSite(customOutDir?: string): Promise<BuildRepor
 
     searchIndex.push({ t: sc.h1, u: rel, l: sc.locale, k: sc.toolId });
 
-    const html = renderLayout({
+    const html = renderPageLayout({
       locale: sc.locale,
       title: sc.title,
       description: sc.metaDescription,
@@ -304,7 +316,7 @@ export async function buildStaticSite(customOutDir?: string): Promise<BuildRepor
   // 4. Guides Index + 30 Evergreen Research Guides
   for (const locale of LOCALES) {
     const rel = locale === "en" ? "/guides/" : `/${locale}/guides/`;
-    const html = renderLayout({
+    const html = renderPageLayout({
       locale,
       title: `2026 Financial, Tax & Investing Guides (${locale.toUpperCase()}) | NumeraAI`,
       description: "Data-driven guides on 14-country salaries, mortgages, dividends, compound ETF investing, FIRE retirement, and inflation.",
@@ -320,7 +332,7 @@ export async function buildStaticSite(customOutDir?: string): Promise<BuildRepor
     const rel = guide.locale === "en" ? `/guides/${guide.slug}/` : `/${guide.locale}/guides/${guide.slug}/`;
     searchIndex.push({ t: guide.title, u: rel, l: guide.locale, k: "Guide" });
 
-    const html = renderLayout({
+    const html = renderPageLayout({
       locale: guide.locale,
       title: `${guide.title} | NumeraAI`,
       description: guide.metaDescription,
@@ -351,7 +363,7 @@ export async function buildStaticSite(customOutDir?: string): Promise<BuildRepor
   };
   for (const locale of LOCALES) {
     const rel = htmlSitemapMap[locale];
-    const html = renderLayout({
+    const html = renderPageLayout({
       locale,
       title: `Complete Directory (${locale.toUpperCase()}) | NumeraAI`,
       description: "Browse all 12 financial calculators, 14 countries, and 450+ pre-calculated financial scenarios.",
@@ -374,7 +386,7 @@ export async function buildStaticSite(customOutDir?: string): Promise<BuildRepor
     for (const locale of LOCALES) {
       const rel = locale === "en" ? `/${kind}/` : `/${locale}/${kind}/`;
       const page = renderTrustPageBody(kind, locale, cfg);
-      const html = renderLayout({
+      const html = renderPageLayout({
         locale,
         title: page.title,
         description: page.description,
@@ -396,7 +408,7 @@ export async function buildStaticSite(customOutDir?: string): Promise<BuildRepor
   );
 
   // 8. Write 404.html, Multi-Sitemap Index + Per-Locale Sitemaps, RSS feed.xml, llms.txt, robots.txt, ads.txt, manifest, IndexNow
-  const notFoundHtml = renderLayout({
+  const notFoundHtml = renderPageLayout({
     locale: "en",
     title: "Page Not Found | NumeraAI",
     description: "Explore our 12 free 2026 financial, salary tax, mortgage, dividend, and investing calculators.",
