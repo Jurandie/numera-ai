@@ -1,0 +1,8 @@
+{
+  "name": "NumeraAI Financial & Tax Calculators",
+  "short_name": "NumeraAI",
+  "start_url": "/numera-ai/",
+  "display": "standalone",
+  "background_color": "#f6f8fb",
+  "theme_color": "#0b1f3a"
+}

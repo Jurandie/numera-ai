@@ -1,0 +1,2 @@
+# Active display ads powered by Adsterra (jurandie.github.io)
+# Add Google AdSense Publisher ID via ADSENSE_CLIENT_ID when enabled

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jurandie.github.io/numera-ai/sitemap.xml

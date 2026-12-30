@@ -1,0 +1,25 @@
+# NumeraAI — Global Financial & Tax Calculator Platform
+
+> Free, 100% browser-executed 2026 financial and tax calculators across 14 countries in English, Portuguese, and Spanish (627 pre-rendered static pages).
+
+## Flagship Calculators (English)
+- [Net Salary & Income Tax Calculator (14 Countries)](https://jurandie.github.io/numera-ai/salary-after-tax/): Convert gross annual salary into exact monthly take-home pay across 14 countries (US, UK, Switzerland, Australia, Germany, Portugal, Spain, France, Italy, Belgium, Ireland, Netherlands, Canada, Brazil).
+- [International Job Offer & Salary Comparator](https://jurandie.github.io/numera-ai/compare-job-offers/): Compare two job offers side-by-side across 14 countries after local taxes and social security, normalized to monthly EUR net pay.
+- [Mortgage & Euribor Stress-Test Calculator](https://jurandie.github.io/numera-ai/mortgage-calculator/): Simulate monthly payments, total interest, +1%/+2% rate stress tests, extra payment savings, and year-by-year amortization schedules.
+- [Compound Interest & Real Wealth Calculator](https://jurandie.github.io/numera-ai/compound-interest/): Project long-term ETF & investment growth with monthly contributions, inflation-adjusted purchasing power, and capital gains tax drag.
+- [Dividend Snowball & Passive Income Calculator](https://jurandie.github.io/numera-ai/dividend-income-calculator/): Simulate monthly passive income from dividend ETFs & stocks with DRIP reinvestment, dividend growth, and withholding tax.
+- [FIRE & Early Retirement Planner](https://jurandie.github.io/numera-ai/fire-retirement/): Compute your exact Financial Independence number (Lean, Standard, and Fat FIRE), years to retirement, and wealth curve.
+- [Savings Goal & Emergency Fund Calculator](https://jurandie.github.io/numera-ai/savings-goal-calculator/): Find the exact monthly saving needed to reach €10k, €50k, €100k, or a house down payment on your exact timeline.
+- [Inflation & Purchasing Power Erosion Calculator](https://jurandie.github.io/numera-ai/inflation-calculator/): See how much purchasing power cash loses over 5–30 years and what equivalent future salary or savings you will need.
+- [Freelance & Consulting Hourly Rate Calculator](https://jurandie.github.io/numera-ai/freelance-rate/): Reverse-engineer your exact hourly and daily billing rate from target net income, overhead, taxes, vacations, and realistic billable hours.
+- [Auto & Personal Loan Payoff Calculator](https://jurandie.github.io/numera-ai/loan-payoff/): Calculate monthly loan payments, total interest cost, balance payoff curve, and how much you save with extra monthly repayments.
+- [Rent vs. Buy Home Financial Calculator](https://jurandie.github.io/numera-ai/rent-vs-buy/): Compare 10-to-20 year net worth of buying a home vs. renting and investing the down payment and savings in an index ETF.
+- [EU / Global VAT & Profit Margin Calculator](https://jurandie.github.io/numera-ai/vat-margin-calculator/): Add or extract VAT/IVA/TVA/MwSt across European tax rates while instantly computing true net profit margin and markup.
+
+## Key Multilingual Hubs
+- [English Hub](https://jurandie.github.io/numera-ai/)
+- [Portuguese Hub (PT/BR)](https://jurandie.github.io/numera-ai/pt/)
+- [Spanish Hub (ES/LATAM)](https://jurandie.github.io/numera-ai/es/)
+- [Methodology & 14-Country Tax Sources](https://jurandie.github.io/numera-ai/methodology/)
+- [XML Sitemap Index](https://jurandie.github.io/numera-ai/sitemap.xml)
+- [RSS Research Feed](https://jurandie.github.io/numera-ai/feed.xml)
