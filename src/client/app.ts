@@ -18,7 +18,6 @@ interface RuntimeConfig {
   basePath: string;
   adsenseClientId?: string;
   ga4MeasurementId?: string;
-  aiApiEndpoint?: string;
   stripeProMonthlyUrl?: string;
   stripeProAnnualUrl?: string;
 }
@@ -191,9 +190,11 @@ function hydrateCalculator(section: HTMLElement): void {
     }
     if (aiSource) {
       aiSource.textContent =
-        plan.source === "gemini-4"
-          ? "Engine: Live Gemini 4 Hydrogen (Edge Worker)"
-          : "Engine: Instant Algorithmic + Gemini 4 Ready";
+        locale === "pt"
+          ? "Motor: Otimizador Quantitativo Local (100% Privado · Sem API Externa)"
+          : locale === "es"
+            ? "Motor: Optimizador Cuantitativo Local (100% Privado · Sin API Externa)"
+            : "Engine: Built-In Quantitative Optimizer (100% Private · Zero External APIs)";
     }
   };
 
@@ -435,27 +436,9 @@ function hydrateCalculator(section: HTMLElement): void {
   form.addEventListener("change", recalc);
   if (window.location.search.length > 1) recalc();
 
-  // Live AI button (calls Cloudflare Gemini 4 Edge Worker if configured, else refreshes algorithmic insights)
-  section.querySelector("[data-run-ai]")?.addEventListener("click", async () => {
+  // Instant self-sufficient local optimization button (zero external API keys, €0 cost forever)
+  section.querySelector("[data-run-ai]")?.addEventListener("click", () => {
     const p = readFormParams(form);
-    const endpoint = window.__NUMERA_CFG__?.aiApiEndpoint;
-    if (endpoint) {
-      if (aiSource) aiSource.textContent = "Querying Gemini 4 Edge Worker...";
-      try {
-        const resp = await fetch(`${endpoint.replace(/\/+$/, "")}/api/ai/optimize`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ category: toolId, locale, params: p }),
-        });
-        if (resp.ok) {
-          const plan = (await resp.json()) as AiActionPlan;
-          renderAi(plan);
-          return;
-        }
-      } catch {
-        // graceful fallback to instant algorithmic strategy
-      }
-    }
     renderAi(buildInstantAiStrategy(toolId, p, locale));
   });
 

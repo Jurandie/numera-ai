@@ -16,7 +16,7 @@ export interface AiActionPlan {
   score: number;
   bullets: string[];
   disclaimer: string;
-  source: "algorithmic" | "gemini-4";
+  source: "local-engine";
 }
 
 function fmtNum(val: number, symbol = "€"): string {
@@ -78,7 +78,7 @@ export function buildInstantAiStrategy(
                 `Keep fixed housing below 30% of net monthly income (${fmtNum(res.netMonthly * 0.3, res.symbol)}/mo) to preserve high savings velocity.`,
               ],
       disclaimer,
-      source: "algorithmic",
+      source: "local-engine",
     };
   }
 
@@ -118,7 +118,7 @@ export function buildInstantAiStrategy(
                 `Your LTV is ${base.ltvPct}%. Keeping LTV at or below 80% avoids mortgage insurance and secures lower bank spreads.`,
               ],
       disclaimer,
-      source: "algorithmic",
+      source: "local-engine",
     };
   }
 
@@ -165,7 +165,7 @@ export function buildInstantAiStrategy(
                 `Keep fund expense ratios under 0.25% — high 1.5% management fees quietly erase over 20% of long-term compounded gains.`,
               ],
       disclaimer,
-      source: "algorithmic",
+      source: "local-engine",
     };
   }
 
@@ -204,7 +204,7 @@ export function buildInstantAiStrategy(
                 `Lean FIRE target: ${fmtNum(res.leanFireNumber)} · Fat FIRE target: ${fmtNum(res.fatFireNumber)}.`,
               ],
       disclaimer,
-      source: "algorithmic",
+      source: "local-engine",
     };
   }
 
@@ -243,7 +243,7 @@ export function buildInstantAiStrategy(
                 `Packaging deliverables into fixed monthly retainers typically lifts effective hourly earnings by 25–45%.`,
               ],
       disclaimer,
-      source: "algorithmic",
+      source: "local-engine",
     };
   }
 
@@ -271,7 +271,7 @@ export function buildInstantAiStrategy(
           : `Always compare APR / TAEG rather than headline nominal rates, as bundled insurance significantly raises real cost.`,
       ],
       disclaimer,
-      source: "algorithmic",
+      source: "local-engine",
     };
   }
 
@@ -302,7 +302,7 @@ export function buildInstantAiStrategy(
           : `Quick 5% rule benchmark: if monthly rent stays below ~${fmtNum(res.breakEvenRent)}/mo, renting and investing the down payment + savings often outperforms.`,
       ],
       disclaimer,
-      source: "algorithmic",
+      source: "local-engine",
     };
   }
 
@@ -330,6 +330,6 @@ export function buildInstantAiStrategy(
         : `Your markup over cost is ${res.markupPct}% (${fmtNum(res.grossProfit)} gross profit).`,
     ],
     disclaimer,
-    source: "algorithmic",
+    source: "local-engine",
   };
 }

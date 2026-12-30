@@ -74,22 +74,16 @@ Estes programas pagam **25 € a 120 € por cada cliente registado**, multiplic
    - **Pro Anual:** `29 €/ano`
 2. Cole os 2 URLs nas Variables do GitHub (`STRIPE_PRO_MONTHLY_URL` e `STRIPE_PRO_ANNUAL_URL`) e faça re-deploy. Zero backend necessário para faturar!
 
-### Passo 14 — (Opcional) Ligar o Worker Edge de IA Gemini 4 na Cloudflare (Custo 0 € até 100k req/dia)
-Para que o botão **"Atualizar Análise IA"** use **Gemini 4 Hydrogen ao vivo** na nuvem:
-```bash
-npx wrangler login
-npx wrangler secret put GEMINI_API_KEY
-npx wrangler deploy
-```
-Depois coloque o URL gerado (`https://numera-ai-edge.<seu-subdominio>.workers.dev`) em `AI_API_ENDPOINT` nas Variables do GitHub!
+### Passo 14 — Motor Quantitativo 100% Local (Zero Chaves de API, 0 €/mês para Sempre)
+- Todo o cálculo financeiro, simulação fiscal de 10 países, gráficos SVG e otimização estratégica corre **100% dentro do browser do visitante** (`src/core/ai-insights.ts`).
+- **Não existe qualquer chave de API de IA** no projeto — mesmo com 1.000.000 de visitas mensais, a sua fatura de API será sempre **0,00 €**.
 
 ---
 
-## FASE 4 — Crescimento Orgânico em Piloto Automático (Passos 15 a 20)
+## FASE 4 — Crescimento Orgânico & Escala Passiva (Passos 15 a 20)
 
-### Passo 15 — Ligar o Robô Semanal Autónomo de Artigos SEO (Gemini 4 + GitHub Actions)
-- No GitHub → **Settings → Secrets and variables → Actions → Secrets**, adicione `GEMINI_API_KEY`.
-- A partir daí, **todas as segundas-feiras às 06:00 UTC**, o workflow `.github/workflows/auto-seo-publish.yml` acorda sozinho, pede ao **Gemini 4 Hydrogen** um novo guia financeiro aprofundado (>550 palavras), valida qualidade, recompila o site + `sitemap.xml` e publica em produção sem você tocar num botão!
+### Passo 15 — Expansão Programática Sem Custo de API (Zero Custos)
+- Para adicionar novos países, novos escalões de salário ou novos guias, basta adicionar entradas em `src/data/pseo.ts` ou `src/data/guides.ts` e correr `npm run deploy:pages` — o compilador gera centenas de novas páginas HTML estáticas + `sitemap.xml` em 1 segundo, sem pagar nenhuma API externa!
 
 ### Passo 16 — Primeiros Backlinks Naturais de Arranque (Semana 1–2 — 1 única vez)
 Para sair mais rápido da "sandbox" da Google:

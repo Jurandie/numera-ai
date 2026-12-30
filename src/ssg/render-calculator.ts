@@ -416,7 +416,13 @@ export function renderCalculatorPageBody(args: {
               ${ai.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}
             </ul>
             <div class="ai-foot">
-              <span data-ai-source="1">Engine: Instant Algorithmic + Gemini 4 Ready</span>
+              <span data-ai-source="1">${
+                args.locale === "pt"
+                  ? "Motor: Otimizador Quantitativo Local (100% Privado · Sem API Externa)"
+                  : args.locale === "es"
+                    ? "Motor: Optimizador Cuantitativo Local (100% Privado · Sin API Externa)"
+                    : "Engine: Built-In Quantitative Optimizer (100% Private · Zero External APIs)"
+              }</span>
               <span>${escapeHtml(ai.disclaimer)}</span>
             </div>
           </div>

@@ -33,7 +33,6 @@ export interface SiteMonetizationConfig {
     bottom: string;
   };
   ga4MeasurementId: string;
-  aiApiEndpoint: string;
   stripeProMonthlyUrl: string;
   stripeProAnnualUrl: string;
   indexNowKey: string;
@@ -63,7 +62,6 @@ export function getMonetizationConfig(): SiteMonetizationConfig {
       bottom: (process.env.ADSENSE_SLOT_BOTTOM || "").trim(),
     },
     ga4MeasurementId: (process.env.GA4_MEASUREMENT_ID || "").trim(),
-    aiApiEndpoint: (process.env.AI_API_ENDPOINT || "").trim(),
     stripeProMonthlyUrl: (process.env.STRIPE_PRO_MONTHLY_URL || "").trim(),
     stripeProAnnualUrl: (process.env.STRIPE_PRO_ANNUAL_URL || "").trim(),
     indexNowKey: (process.env.INDEXNOW_KEY || "numeraai2026indexnowkey").trim(),

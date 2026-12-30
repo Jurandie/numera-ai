@@ -79,7 +79,6 @@ export function renderLayout(p: PageShellParams): string {
     basePath: base,
     adsenseClientId: p.cfg.adsenseClientId,
     ga4MeasurementId: p.cfg.ga4MeasurementId,
-    aiApiEndpoint: p.cfg.aiApiEndpoint,
     stripeProMonthlyUrl: p.cfg.stripeProMonthlyUrl,
     stripeProAnnualUrl: p.cfg.stripeProAnnualUrl,
   }).replace(/</g, "\\u003c");
