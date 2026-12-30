@@ -515,6 +515,11 @@ Sitemap: ${cfg.siteUrl}/sitemap.xml
     "google-site-verification: googleb789871dc095995b.html",
     "utf-8"
   );
+  fs.writeFileSync(
+    path.join(outDir, "BingSiteAuth.xml"),
+    `<?xml version="1.0"?>\n<users>\n  <user>95206EBC2ACF0A1695CA171EC1C919D3</user>\n</users>\n`,
+    "utf-8"
+  );
   fs.writeFileSync(path.join(outDir, ".nojekyll"), "", "utf-8");
 
   console.log(`✅ NumeraAI SSG v2.0 built ${allUrls.length} static SEO pages into ${outDir}`);

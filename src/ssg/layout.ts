@@ -133,6 +133,7 @@ export function renderLayout(p: PageShellParams): string {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google-site-verification" content="CNsWF0J3ZGBBBnHoQifDstwsNOTsO83r8a51blcri_E" />
+    <meta name="msvalidate.01" content="95206EBC2ACF0A1695CA171EC1C919D3" />
     <title>${escapeHtml(p.title)}</title>
     <meta name="description" content="${escapeHtml(p.description)}" />
     <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
