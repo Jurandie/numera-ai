@@ -57,6 +57,9 @@ describe("NumeraAI Programmatic SEO Static Site Build Audit", () => {
     expect(samplePage).toContain('id="gdpr-banner"');
     expect(samplePage).toContain('data-ad-position="top"');
     expect(samplePage).toContain('data-ad-position="sidebar"');
+    expect(samplePage).toContain('27a61c2470e801e8fa309cd60ac8f88f');
+    expect(samplePage).toContain('381ff532a1a931e91bf8a05ae642f812');
+    expect(samplePage).toContain('container-16f67c2cc43044a097d7d52e623aed1b');
     expect(samplePage).toContain('rel="sponsored noopener noreferrer"');
     expect(samplePage).toContain("$100,000");
 

@@ -236,7 +236,7 @@ export function renderTrustPageBody(
         ],
         [
           "Advertising, Analytics & EU GDPR Consent",
-          "With your explicit consent via our Cookie Banner, third-party vendors including Google (Google AdSense) may use cookies to serve relevant ads based on prior visits. You may opt out or switch to Essential Only cookies anytime via the 'Cookie Settings' link in the footer, or visit Google Ads Settings (https://adssettings.google.com).",
+          "To keep NumeraAI 100% free, third-party display ad networks including Adsterra (and optionally Google AdSense) may use cookies or anonymous identifiers to serve relevant ads. You may manage your cookie preferences anytime via the 'Cookie Settings' link in the footer.",
         ],
         [
           "Your Rights (GDPR / CCPA)",

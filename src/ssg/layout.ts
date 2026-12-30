@@ -17,16 +17,59 @@ export function renderAdSlot(
 ): string {
   const label = UI_TEXT[locale].ad_label;
   const slotId = cfg.adsenseSlots[position] || "";
-  const hasLiveAds = Boolean(cfg.adsenseClientId && slotId);
+  const hasLiveAdsense = Boolean(cfg.adsenseClientId && slotId);
+
+  let innerHtml = "";
+
+  if (cfg.adsterra.enabled) {
+    if (position === "top") {
+      const b = cfg.adsterra.topBanner728;
+      innerHtml = `
+      <div class="ad-frame-wrap">
+        <script>
+          atOptions = {
+            'key' : '${b.key}',
+            'format' : 'iframe',
+            'height' : ${b.height},
+            'width' : ${b.width},
+            'params' : {}
+          };
+        </script>
+        <script data-cfasync="false" src="${b.scriptUrl}"></script>
+      </div>`;
+    } else if (position === "sidebar") {
+      const b = cfg.adsterra.sidebarBanner300;
+      innerHtml = `
+      <div class="ad-frame-wrap">
+        <script>
+          atOptions = {
+            'key' : '${b.key}',
+            'format' : 'iframe',
+            'height' : ${b.height},
+            'width' : ${b.width},
+            'params' : {}
+          };
+        </script>
+        <script data-cfasync="false" src="${b.scriptUrl}"></script>
+      </div>`;
+    } else if (position === "mid" || position === "bottom") {
+      const n = cfg.adsterra.midNative;
+      innerHtml = `
+      <div class="ad-native-wrap">
+        <script async fetchpriority="high" data-cfasync="false" src="${n.scriptUrl}"></script>
+        <div id="${n.containerId}"></div>
+      </div>`;
+    }
+  } else if (hasLiveAdsense) {
+    innerHtml = `<ins class="adsbygoogle" style="display:block;width:100%" data-ad-client="${escapeHtml(cfg.adsenseClientId)}" data-ad-slot="${escapeHtml(slotId)}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
+  } else {
+    innerHtml = `<div class="ad-slot-placeholder">Display Ad Slot (${position.toUpperCase()})</div>`;
+  }
 
   return `
   <aside class="ad-slot ad-slot-${position}" data-ad-position="${position}" aria-label="${escapeHtml(label)}">
     <div class="ad-slot-label">${escapeHtml(label)}</div>
-    ${
-      hasLiveAds
-        ? `<ins class="adsbygoogle" style="display:block;width:100%" data-ad-client="${escapeHtml(cfg.adsenseClientId)}" data-ad-slot="${escapeHtml(slotId)}" data-ad-format="auto" data-full-width-responsive="true"></ins>`
-        : `<div class="ad-slot-placeholder">Google AdSense / Ezoic Slot (${position.toUpperCase()}) · Ready for Publisher ID in <code>.env</code></div>`
-    }
+    ${innerHtml}
   </aside>`;
 }
 

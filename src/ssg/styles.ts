@@ -143,12 +143,23 @@ img { max-width: 100%; }
 .ad-slot {
   margin: 18px auto;
   background: #f8fafc;
-  border: 1px dashed #cbd5e1;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
-  padding: 10px 14px;
+  padding: 10px 12px;
   text-align: center;
   position: relative;
   overflow: hidden;
+}
+.ad-frame-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.ad-native-wrap {
+  width: 100%;
+  max-width: 100%;
 }
 .ad-slot-top { min-height: 98px; max-width: 970px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .ad-slot-mid { min-height: 112px; display: flex; flex-direction: column; align-items: center; justify-content: center; }

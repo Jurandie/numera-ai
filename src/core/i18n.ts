@@ -52,7 +52,7 @@ export const UI_TEXT: Record<Locale, Record<string, string>> = {
       "NumeraAI provides educational financial and tax estimators based on published 2026 statutory rates. Verify final figures with a licensed accountant or financial institution.",
     cookie_title: "Your Privacy & Cookie Preferences",
     cookie_body:
-      "We use essential storage to remember your preferences and, with your consent, Google AdSense & analytics cookies to keep NumeraAI 100% free.",
+      "We use essential storage to remember your preferences and advertising/analytics cookies (including Adsterra & display partners) to keep NumeraAI 100% free.",
     cookie_accept: "Accept All",
     cookie_reject: "Essential Only",
     cookie_manage: "Cookie Settings",
@@ -92,7 +92,7 @@ export const UI_TEXT: Record<Locale, Record<string, string>> = {
       "O NumeraAI disponibiliza simuladores educativos baseados em tabelas oficiais de 2026. Confirme sempre os valores finais com um contabilista certificado ou instituição financeira.",
     cookie_title: "Privacidade e Preferências de Cookies (RGPD)",
     cookie_body:
-      "Utilizamos armazenamento essencial e, com o seu consentimento, cookies do Google AdSense e estatísticas para manter o NumeraAI 100% gratuito.",
+      "Utilizamos armazenamento essencial e cookies de publicidade/estatísticas (incluindo Adsterra e parceiros web) para manter o NumeraAI 100% gratuito.",
     cookie_accept: "Aceitar Tudo",
     cookie_reject: "Apenas Essenciais",
     cookie_manage: "Gerir Cookies",
@@ -132,7 +132,7 @@ export const UI_TEXT: Record<Locale, Record<string, string>> = {
       "NumeraAI ofrece simuladores educativos basados en tablas fiscales publicadas de 2026. Verifica siempre los importes finales con un asesor fiscal o entidad financiera.",
     cookie_title: "Privacidad y Preferencias de Cookies (RGPD)",
     cookie_body:
-      "Usamos almacenamiento esencial y, con tu consentimiento, cookies de Google AdSense y analítica para mantener NumeraAI 100% gratuito.",
+      "Usamos almacenamiento esencial y cookies de publicidad y analítica (incluyendo Adsterra y socios web) para mantener NumeraAI 100% gratuito.",
     cookie_accept: "Aceptar Todo",
     cookie_reject: "Solo Esenciales",
     cookie_manage: "Gestionar Cookies",

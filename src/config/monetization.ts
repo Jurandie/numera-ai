@@ -20,11 +20,19 @@ export interface AffiliateOffer {
   payoutNote: string;
 }
 
+export interface AdsterraConfig {
+  enabled: boolean;
+  topBanner728: { key: string; scriptUrl: string; width: number; height: number };
+  sidebarBanner300: { key: string; scriptUrl: string; width: number; height: number };
+  midNative: { containerId: string; scriptUrl: string };
+}
+
 export interface SiteMonetizationConfig {
   siteName: string;
   siteUrl: string;
   basePath: string;
   contactEmail: string;
+  adsterra: AdsterraConfig;
   adsenseClientId: string;
   adsenseSlots: {
     top: string;
@@ -54,6 +62,33 @@ export function getMonetizationConfig(): SiteMonetizationConfig {
     siteUrl,
     basePath,
     contactEmail: "editorial@numeraai.com",
+    adsterra: {
+      enabled: (process.env.DISABLE_ADSTERRA || "") !== "1",
+      topBanner728: {
+        key: process.env.ADSTERRA_TOP_KEY || "27a61c2470e801e8fa309cd60ac8f88f",
+        scriptUrl:
+          process.env.ADSTERRA_TOP_SRC ||
+          "https://bauval.org/22/27a61c2470e801e8fa309cd60ac8f88f",
+        width: 728,
+        height: 90,
+      },
+      sidebarBanner300: {
+        key: process.env.ADSTERRA_SIDEBAR_KEY || "381ff532a1a931e91bf8a05ae642f812",
+        scriptUrl:
+          process.env.ADSTERRA_SIDEBAR_SRC ||
+          "https://bauval.org/22/381ff532a1a931e91bf8a05ae642f812",
+        width: 300,
+        height: 250,
+      },
+      midNative: {
+        containerId:
+          process.env.ADSTERRA_NATIVE_CONTAINER ||
+          "container-16f67c2cc43044a097d7d52e623aed1b",
+        scriptUrl:
+          process.env.ADSTERRA_NATIVE_SRC ||
+          "https://bauval.org/21/16f67c2cc43044a097d7d52e623aed1b",
+      },
+    },
     adsenseClientId: (process.env.ADSENSE_CLIENT_ID || "").trim(),
     adsenseSlots: {
       top: (process.env.ADSENSE_SLOT_TOP || "").trim(),
